@@ -1,0 +1,171 @@
+{
+  "schema": "stage-report/1",
+  "workflow": "AI 뉴스 발행 · 0917호",
+  "date": "2026-09-17",
+  "made": "2026-11-23",
+  "conclusion": "수집 99건, 검증을 통과한 주제 82개에서 3건 선정. 1번 꼭지는 사용자 지시에 따라 고용 규모 실측 보도로 교체.",
+  "metrics": [
+    {
+      "name": "수집한 후보",
+      "value": 99,
+      "unit": "건",
+      "baseline": {
+        "value": 161,
+        "label": "직전 호(0908호)"
+      },
+      "note": "소스군 6개. 기간(09-04 ~ 09-17) 밖 4건 포함"
+    },
+    {
+      "name": "검증을 통과한 주제",
+      "value": 82,
+      "unit": "개",
+      "baseline": {
+        "value": 87,
+        "label": "검증 대상(기간 안의 주제)"
+      },
+      "note": "같은 사건으로 합친 3개, 출처가 1개뿐인 2개는 통과하지 않음"
+    },
+    {
+      "name": "확인한 수치 주장",
+      "value": 265,
+      "unit": "개",
+      "baseline": {
+        "value": 307,
+        "label": "검증에서 대조한 수치 주장"
+      },
+      "note": "나머지 42개는 확인하지 못함"
+    },
+    {
+      "name": "선정 꼭지",
+      "value": 3,
+      "unit": "건",
+      "baseline": {
+        "value": 3,
+        "label": "기본 꼭지 수(심층 3건)"
+      }
+    },
+    {
+      "name": "1차 출처가 있는 선정 꼭지",
+      "value": 3,
+      "unit": "건",
+      "baseline": {
+        "value": 3,
+        "label": "선정 꼭지"
+      }
+    },
+    {
+      "name": "선정 꼭지의 분야",
+      "value": 2,
+      "unit": "개",
+      "baseline": {
+        "value": 1,
+        "label": "1번 꼭지 교체 전(연구·사회 3건)"
+      },
+      "note": "연구·사회 2건, 사례·스타트업 1건, 도구·핸즈온 0건"
+    }
+  ],
+  "changes": [
+    "사용자 지시로 1번 꼭지 교체. 1차 선정 꼭지는 발언과 정치 반응뿐이었음. 새 1번은 공개 자료로 고용 규모를 실측한 보도",
+    "내린 꼭지는 배경 항목으로 옮김. 2번과 3번 꼭지는 순서와 관점 그대로",
+    "사용자 지시로 3건 모두 저자 신뢰도, 데이터 기간, 이해 상충 확인. 작성 지시에 공개 조건 추가(표본과 지역 한정, 관찰 기간, 자사 발표 여부)",
+    "과거 호 12개와 대조해 헤드라인 후보 11건 제외(같은 사건 4건 포함)"
+  ],
+  "checks": [
+    {
+      "name": "기간 필터(window_filter.py)",
+      "status": "pass",
+      "detail": "기간 밖 4건 분리, 기간 안 95건. 날짜만 보는 코드(모델을 쓰지 않음)",
+      "source": "output/0917/02_windowed.json"
+    },
+    {
+      "name": "중복 제거(dedup.py)",
+      "status": "pass",
+      "detail": "주소가 같은 8쌍을 합쳐 주제 91개",
+      "source": "output/0917/02_clusters.json"
+    },
+    {
+      "name": "검증 에이전트(verifier, 3개로 나눠 실행)",
+      "status": "pass",
+      "detail": "87개 가운데 통과 82개. 출처가 1개뿐인 주제 2개, 같은 사건 병합 3개, 재수집 요청 0건",
+      "source": "output/0917/03_verified.json, verify_shards.json"
+    },
+    {
+      "name": "과거 호 대조(knowledge.py match)",
+      "status": "pass",
+      "detail": "후보 84개를 과거 호 항목 530건과 대조. 같은 사건 34개, 관련 43개, 새 주제 7개",
+      "source": "output/0917/07_prior_coverage.json"
+    },
+    {
+      "name": "내용 다양성 검사(knowledge.py diversity)",
+      "status": "skip",
+      "detail": "결과 파일이 없어 curator 가 꼭지 3건의 주제를 직접 비교해 대신함",
+      "source": "output/0917/report.json 의 notes"
+    }
+  ],
+  "human_checks": [
+    {
+      "item": "주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것",
+      "where": "`output/0917/04_selected/lineup.json` 의 `dedup_residual_duplicate` 경고"
+    }
+  ],
+  "risks": [
+    {
+      "level": "보통",
+      "text": "선정 3건에 논문(arXiv) 0건, 도구·핸즈온 0건. 논문 0건은 0908호에 이어 2호 연속"
+    },
+    {
+      "level": "보통",
+      "text": "2번 꼭지가 과거 호 대조에서 같은 사건으로 나왔지만 같은 사건으로 나온 과거 항목은 주제가 다름. curator 는 유사도 오탐으로 보고 선정을 유지"
+    },
+    {
+      "level": "낮음",
+      "text": "3번 꼭지는 직전 0908호 2번 꼭지와 테마가 가까움. 사건, 주체, 관점은 다름"
+    }
+  ],
+  "next": [
+    "승인하면 writer 가 `05_draft.md` 작성. 꼭지마다 작성 지시의 공개 조건 반영",
+    "꼭지를 바꾸려면 후보 보드의 id 로 수정 요청. 교체는 `decisions.json` 의 force_include, force_exclude 로 반영"
+  ],
+  "evidence": [
+    {
+      "path": "output/0917/01_raw/",
+      "note": "소스군 6개의 수집 기록 99줄"
+    },
+    {
+      "path": "output/0917/02_windowed.json",
+      "note": "기간 안 95건, 기간 밖 4건"
+    },
+    {
+      "path": "output/0917/02_clusters.json",
+      "note": "주제 91개(주소가 같은 8쌍 합침)"
+    },
+    {
+      "path": "output/0917/verify_shards.json",
+      "note": "검증 대상 87개(29개씩 3개)"
+    },
+    {
+      "path": "output/0917/03_verified.json",
+      "note": "통과 82개, 출처가 1개뿐인 주제 2개, 병합 3개, 수치 주장 307개(확인 265개)"
+    },
+    {
+      "path": "output/0917/07_prior_coverage.json",
+      "note": "과거 호 대조 84개"
+    },
+    {
+      "path": "output/0917/04_selected/lineup.json",
+      "note": "선정 3건, 분야 구성, 경고, 1번 꼭지 교체 메모"
+    },
+    {
+      "path": "output/0917/04_selected/rationale.md",
+      "note": "선정 이유와 공개 조건(9번)"
+    },
+    {
+      "path": "output/0917/report.json",
+      "note": "단계별 건수와 메모"
+    },
+    {
+      "path": "output/0908/report.json",
+      "note": "직전 호 수집 161건"
+    }
+  ]
+}

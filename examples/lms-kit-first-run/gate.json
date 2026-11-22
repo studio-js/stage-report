@@ -1,0 +1,57 @@
+{
+ "workflow": "LMS 프로토타입 만들기",
+ "title": "실행 결과",
+ "stage": {
+  "id": "result",
+  "index": 2,
+  "total": 4
+ },
+ "author": "하네스(./lms), lms-planner · lms-evaluator · lms-builder · lms-designer · lms-infra · lms-retro 에이전트",
+ "decision": {
+  "question": "이 결과로 공개 전 확인을 시작할지",
+  "options": [
+   {
+    "kind": "approve",
+    "label": "승인",
+    "effect": "공개와 제출 확인으로 넘어감"
+   },
+   {
+    "kind": "revise",
+    "label": "수정 요청",
+    "effect": "./lms resume 이나 새 실행으로 고칠 기능을 다시 실행"
+   },
+   {
+    "kind": "stop",
+    "label": "중단",
+    "effect": "결과를 쓰지 않음(만든 자원은 사람이 ./lms destroy 로 정리)"
+   }
+  ],
+  "commands": [
+   "! python3 ~/.claude/skills/review-gates/scripts/gate.py approve result --note \"확인한 내용\"",
+   "! python3 ~/.claude/skills/review-gates/scripts/gate.py revise result --note \"고칠 것\"",
+   "! python3 ~/.claude/skills/review-gates/scripts/gate.py stop result --note \"멈추는 이유\""
+  ]
+ },
+ "human_checks": [
+  {
+   "item": "「사람이 볼 것」(막힌 기능, 예산과 반복 상한, 배포 실패, 인프라 에이전트가 고치지 못한 것)",
+   "where": "runs/20261030-2130-data-bootcamp/REPORT.md 의 「사람이 볼 것」",
+   "basis": "운영"
+  },
+  {
+   "item": "QA(품질 검사)에서 추가된 기능(회귀 테스트로 남은 결함)",
+   "where": "runs/20261030-2130-data-bootcamp/REPORT.md 의 기능 표(구분 qa)",
+   "basis": "신규"
+  },
+  {
+   "item": "하네스를 중간에 다시 이어 실행한 횟수와 사람이 개입한 곳",
+   "where": "runs/20261030-2130-data-bootcamp/state.json 의 runNote, escalations",
+   "basis": "신규"
+  },
+  {
+   "item": "회고가 `memory/learnings.md` 에 더한 규칙",
+   "where": "memory/learnings.md",
+   "basis": "신규"
+  }
+ ]
+}

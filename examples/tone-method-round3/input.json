@@ -1,0 +1,217 @@
+{
+  "schema": "stage-report/1",
+  "title": "문체 방식 비교 3라운드",
+  "workflow": "교안 문체 검수 스킬(house-tone) 방식 전환",
+  "author": "메인 세션, 평가 에이전트 2개(문체 독자, 일반 편집자)",
+  "date": "2026-10-15",
+  "made": "2026-11-23",
+  "conclusion": "시험 전에 정한 채택 조건 9개 가운데 7개 통과. 뜻 변화와 번역투 지수 2개 미달(뜻 변화는 1~3라운드 모두 미달).",
+  "decision": {
+    "question": "조건 2개가 미달인 것을 알고 새 방식으로 바꿀지",
+    "options": [
+      {
+        "kind": "approve",
+        "effect": "새 방식(v3.4)으로 전환. 교안 제작 세션과 시점을 맞춰 `switch.py --apply` 실행"
+      },
+      {
+        "kind": "revise",
+        "effect": "보강을 더해 시험에 쓰지 않은 새 글로 한 번 더 비교"
+      },
+      {
+        "kind": "stop",
+        "effect": "옛 방식 유지(전환 취소)"
+      }
+    ],
+    "recommendation": {
+      "kind": "approve",
+      "reason": "1~3라운드 글 12편 전체를 비교해 일반 편집자는 10편, 문체 독자는 11편에서 새 방식을 고름. 검사 위반과 비용도 새 방식이 적음"
+    }
+  },
+  "metrics": [
+    {
+      "name": "고친 셀에 남은 검사 위반",
+      "value": 1,
+      "unit": "건",
+      "baseline": {
+        "value": 9,
+        "label": "옛 방식"
+      }
+    },
+    {
+      "name": "문체 독자가 표시한 고칠 곳",
+      "value": 39,
+      "unit": "곳",
+      "baseline": {
+        "value": 72,
+        "label": "옛 방식"
+      },
+      "note": "권고로 표시한 곳은 47곳 대 54곳"
+    },
+    {
+      "name": "일반 편집자가 표시한 뜻 변화",
+      "value": 15,
+      "unit": "곳",
+      "baseline": {
+        "value": 7,
+        "label": "옛 방식"
+      },
+      "note": "그 가운데 뜻이 실제로 달라진 곳은 13곳 대 6곳"
+    },
+    {
+      "name": "번역투 지수(낮을수록 좋음)",
+      "value": 0.183,
+      "unit": "",
+      "baseline": {
+        "value": 0.15,
+        "display": "0.150",
+        "label": "옛 방식"
+      },
+      "note": "외부 윤문 스킬의 정량 점수. 옛 방식보다 22% 높음",
+      "compare": "+0.033"
+    },
+    {
+      "name": "글 1편에 쓴 토큰",
+      "value": 710000,
+      "display": "약 71만",
+      "unit": "토큰",
+      "baseline": {
+        "value": 820000,
+        "display": "약 82만",
+        "label": "옛 방식"
+      },
+      "compare": "약 11만 적음",
+      "note": "에이전트 호출 3번 대 4번"
+    },
+    {
+      "name": "새 방식을 고른 글(일반 편집자, 1~3라운드 12편)",
+      "value": 10,
+      "unit": "편",
+      "baseline": {
+        "value": 2,
+        "label": "옛 방식을 고른 글",
+        "diff": false
+      },
+      "note": "문체 독자는 11편 대 1편"
+    }
+  ],
+  "changes": [
+    "뜻 대조 단계 추가. 고친 셀 전체를 처음 원문과 다시 대조(외부 윤문 스킬의 humanize-finalizer). 글 3편 가운데 2편에서 5곳 보정",
+    "고치는 에이전트의 지시에 「학생의 오해를 바로잡는 대비 문장은 남긴다」 추가(2라운드부터)",
+    "결과를 보기 전에 집계 방법 결정: 뜻 변화 표시를 문체 기준에 따른 고침과 뜻이 실제로 달라진 곳으로 나눔"
+  ],
+  "checks": [
+    {
+      "name": "고친 셀의 검사 위반(새 방식 ≤ 옛 방식)",
+      "status": "pass",
+      "detail": "1건 대 9건",
+      "source": "STATUS.md 「v3.4 결과」 표"
+    },
+    {
+      "name": "고치며 새로 생긴 위반(새 방식 0건)",
+      "status": "pass",
+      "detail": "0건. 뜻 대조 단계에서 새로 생긴 위반도 0건",
+      "source": "STATUS.md 「v3.4 결과」 표"
+    },
+    {
+      "name": "뜻하지 않은 수와 인용 변화(새 방식 0건)",
+      "status": "pass",
+      "detail": "0건. 의도한 인용 변경 2건(지양어가 있는 인용, 출처 없음)",
+      "source": "STATUS.md 「v3.4 결과」 표"
+    },
+    {
+      "name": "문체 독자의 표시(새 방식 ≤ 옛 방식)",
+      "status": "pass",
+      "detail": "고칠 곳 39곳 대 72곳, 권고 47곳 대 54곳. 3편 모두 새 방식이 적음",
+      "source": "ab2/judge34/"
+    },
+    {
+      "name": "일반 편집자의 쌍대 비교(새 방식 60% 이상)",
+      "status": "pass",
+      "detail": "3편 모두 새 방식(확신 중간)",
+      "source": "ab2/judge34/"
+    },
+    {
+      "name": "뜻 변화(새 방식 ≤ 옛 방식)",
+      "status": "fail",
+      "detail": "표시 15곳 대 7곳, 뜻이 실제로 달라진 곳 13곳 대 6곳",
+      "source": "ab2/m6_class_v34.jsonl"
+    },
+    {
+      "name": "번역투 지수(옛 방식보다 10% 넘게 나쁘지 않음)",
+      "status": "fail",
+      "detail": "0.183 대 0.150(22% 높음)",
+      "source": "ab2/m7_humanize_metrics.json"
+    },
+    {
+      "name": "60자 넘는 문장과 반복되는 문장 구조(새 방식 ≤ 옛 방식)",
+      "status": "pass",
+      "detail": "두 방식 모두 0개",
+      "source": "STATUS.md 「v3.4 결과」 표"
+    },
+    {
+      "name": "에이전트 호출과 토큰(새 방식이 적음)",
+      "status": "pass",
+      "detail": "3번, 약 71만 대 4번, 약 82만",
+      "source": "STATUS.md 「v3.4 결과」 표"
+    }
+  ],
+  "human_checks": [
+    {
+      "item": "뜻 변화로 표시된 15곳의 원문과 고친 문장",
+      "where": "orchestration/tone_unify_20261014/ab2/m6_class_v34.jsonl"
+    },
+    {
+      "item": "번역투 지수 차이를 만든 문장 2개(심화통계 1일차 이론의 정리 구획)",
+      "where": "orchestration/tone_unify_20261014/ab2/m7_humanize_metrics.json"
+    },
+    {
+      "item": "평가 에이전트 2개가 글 전체를 비교해 고른 이유",
+      "where": "orchestration/tone_unify_20261014/ab2/judge34/"
+    },
+    {
+      "item": "채택 조건 9개가 시험 전에 정한 그대로인지",
+      "where": "orchestration/tone_unify_20261014/design.md 「비교 검증」"
+    }
+  ],
+  "risks": [
+    {
+      "level": "보통",
+      "text": "뜻 변화 표시의 절반 남짓은 문체 기준에 맞춰 고친 말 때문에 뜻의 범위와 강도가 달라진 곳. 뜻 대조가 이런 곳 대부분을 고치지 않아서 표시는 16곳에서 15곳으로 1곳만 줄어듦"
+    },
+    {
+      "level": "낮음",
+      "text": "번역투 지수의 차이는 계산식이 「요율표는」 같은 주제 조사까지 관형형 어미로 포함한 데서 생김. 실제 관형절 겹침은 늘지 않음"
+    },
+    {
+      "level": "낮음",
+      "text": "일반 편집자는 교안 문체 기준대로 고친 곳도 뜻 변화로 표시함. 표시 수만 비교하면 기준을 많이 지킨 쪽이 불리함"
+    }
+  ],
+  "next": [
+    "승인하면 `switch.py` 확인 모드로 바꿀 파일 목록 확인",
+    "교안 제작 세션과 시점을 맞춘 뒤 `switch.py --apply` 로 전환",
+    "전환 뒤에는 PR(풀 리퀘스트) 검토 때 고친 문장을 원문과 비교"
+  ],
+  "evidence": [
+    {
+      "path": "orchestration/tone_unify_20261014/design.md",
+      "note": "「비교 검증」의 채택 조건 9개(시험 전에 정함)"
+    },
+    {
+      "path": "orchestration/tone_unify_20261014/STATUS.md",
+      "note": "3라운드(v3.4) 결과 표, 1~3라운드 합계, 전환 결정"
+    },
+    {
+      "path": "orchestration/tone_unify_20261014/RESULT.md",
+      "note": "라운드별 결과, 전환 뒤 지켜볼 것"
+    },
+    {
+      "path": "orchestration/tone_unify_20261014/ab2/m6_class_v34.jsonl",
+      "note": "뜻 변화 표시 22곳(새 방식 15, 옛 방식 7)의 분류"
+    },
+    {
+      "path": "orchestration/tone_unify_20261014/ab2/judge34/",
+      "note": "평가 에이전트의 결과(시험 글 3편)"
+    }
+  ]
+}
