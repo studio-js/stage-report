@@ -93,8 +93,12 @@ def main() -> None:
     del bad["conclusion"]
     expect("결론이 없으면 오류", any("conclusion" in e for e in check(bad).errors))
     bad = copy.deepcopy(base)
-    bad["human_checks"][0]["where"] = ""
-    expect("볼 곳이 없는 확인 항목은 오류", any("where" in e for e in check(bad).errors))
+    bad["human_checks"][0].pop("where", None)
+    bad["human_checks"][0].pop("refs", None)
+    expect("근거(refs 또는 where)가 없는 확인 항목은 오류", any("근거" in e for e in check(bad).errors))
+    bad = copy.deepcopy(base)
+    bad["human_checks"][0]["status"] = "보류"
+    expect("확인 항목의 status 가 확인 필요 · 이상 없음이 아니면 오류", any("status" in e for e in check(bad).errors))
     bad = copy.deepcopy(base)
     bad["checks"][0]["status"] = "ok"
     expect("자동 검사 상태가 pass · fail · skip 이 아니면 오류", any("status" in e for e in check(bad).errors))
@@ -140,6 +144,31 @@ def main() -> None:
     ws = check(warn).warnings
     expect("이 컴퓨터의 경로, 메일 주소, 토큰은 경고",
            all(any(k in w for w in ws) for k in ("이 컴퓨터의 절대 경로", "메일 주소", "토큰")), str(ws)[:300])
+    warn2 = copy.deepcopy(base)
+    for key in ("finding", "criterion", "status"):
+        warn2["human_checks"][0].pop(key, None)
+    ws = check(warn2).warnings
+    expect("확인 항목에 finding · criterion · status 가 없으면 경고",
+           all(any(f"{k}(" in w for w in ws) for k in ("finding", "criterion", "status")), str(ws)[:300])
+    warn2 = copy.deepcopy(base)
+    warn2["human_checks"][0]["question"] = "뜻 변화 표시를 원문과 함께 보고 받아들일 만한 정도인지 사람이 한 번 더 자세히 판단하는 일"
+    ws = check(warn2).warnings
+    expect("질문이 40자를 넘거나 「~인지」 꼴이 아니면 경고", any("질문이 깁니다" in w for w in ws)
+           and any("예나 아니오" in w for w in ws), str(ws)[:300])
+    warn2 = copy.deepcopy(base)
+    warn2["human_checks"][0]["finding"] += ". 자세한 것은 ab2/m6_class_v34.jsonl 참고"
+    warn2["changes"].append("시연 영상(video/demo.mp4)과 SETUP.md 생성")
+    ws = check(warn2).warnings
+    expect("확인 항목과 다른 구역의 글에 파일 경로가 있으면 경고",
+           any("finding에 파일 경로" in w for w in ws) and any("바뀐 것에 파일 경로" in w for w in ws), str(ws)[:300])
+    warn2 = copy.deepcopy(base)
+    warn2["human_checks"][0]["refs"] = ["없는/파일.md", 99]
+    ws = check(warn2).warnings
+    expect("근거 파일 목록에 없는 refs 는 경고", sum("근거 파일 목록에 없습니다" in w for w in ws) == 2, str(ws)[:300])
+    expect("경로 찾기: 경로와 파일 이름은 잡고 명령(./lms)과 「A/B」, 「3/3건」은 잡지 않음",
+           rr.find_paths("memory/learnings.md 와 SETUP.md, 제출자료/data-bootcamp/ 생성") ==
+           ["memory/learnings.md", "SETUP.md", "제출자료/data-bootcamp/"]
+           and rr.find_paths("./lms resume 이나 A/B 비교, 1차 출처 3/3건") == [])
     path = tmp / "warn.json"
     path.write_text(json.dumps(warn, ensure_ascii=False), encoding="utf-8")
     proc = subprocess.run([sys.executable, str(RENDER), str(path), "--strict", "--check"], capture_output=True, text=True)
@@ -189,12 +218,23 @@ def main() -> None:
         print("○ 단계 표시줄 시험 2개 건너뜀(Python 3.11 이상 필요)")
 
     # 5. 사람이 확인할 것
+    first = next(h for h in gated["human_checks"] if h.get("basis"))
+    expect("정의의 확인 항목에 입력의 같은 항목(질문 · 값 · 기준 · 상태)이 합쳐짐",
+           len(gated["human_checks"]) == 5 and first.get("question") and first.get("where") and first["basis"] == "운영")
     human = section(html, "h-human")
-    tags = re.findall(r'<span class="basis">([^<]*)</span>', human)
-    expect("확인 항목 표시: 운영 → 원래, 신규 → 새로, 정의 밖 → 이번",
-           tags == ["원래", "새로", "새로", "새로", "이번"] and "원래: 운영에서 하던 확인" in human, str(tags))
-    expect("정의의 근거 구분이 없으면 표시하지 않음",
-           re.findall(r'<span class="basis">([^<]+)</span>', rr.render_html(base)) == [])
+    states = re.findall(r'<span class="state">([^<]+)</span>', human)
+    expect("확인 필요가 먼저, 머리에 상태별 개수(확인 필요 2개 · 이상 없음 3개)",
+           states == ["확인 필요", "확인 필요", "이상 없음", "이상 없음", "이상 없음"]
+           and "확인 필요 2개 · 이상 없음 3개" in human, str(states))
+    expect("항목마다 질문 · 이번 실행 · 기준", human.count('<p class="q">') == 5
+           and human.count("<dt>이번 실행</dt>") == 5 and human.count("<dt>기준</dt>") == 5)
+    expect("정의의 item 글과 원래 · 새로 · 이번 표시는 보이지 않음",
+           "막힌 기능, 예산과 반복 상한" not in plain(human) and not re.search(r"원래|이번 실행에서 더한", plain(human)))
+    expect("확인 항목 본문에 파일 경로가 없음", rr.find_paths(plain(human)) == [], str(rr.find_paths(plain(human))))
+    expect("근거는 근거 파일의 번호로(개입 항목: 근거 1, 5)", "근거 1, 5" in human
+           and '<span class="n">5</span>' in section(html, "h-files"))
+    auto = section(html, "h-auto")
+    expect("자동 검사의 명령과 경로는 보이지 않고 근거 번호만", "근거 1" in auto and "state.json" not in plain(auto))
 
     # 6. 결과 수치
     v = rr.metric_view({"name": "추정 비용", "value": 47.7, "unit": "달러",

@@ -21,16 +21,16 @@
 | 0 | 머리 | 단계 표시줄(워크플로의 게이트와 현재 게이트), 단계 이름, 이 게이트에서 정하는 것 |
 | 1 | 결론 | 무슨 일이 있었는지 두 문장 이내 |
 | 2 | 사람이 정할 것 | 「승인하면 · 수정 요청하면 · 중단하면」과 그때 일어나는 일 |
-| 3 | 사람이 확인할 것 | 확인 목록. 항목마다 볼 곳과 출처(원래 하던 확인, 새로 넣은 확인, 이번 실행에서 더한 확인) |
+| 3 | 사람이 확인할 것 | 항목마다 판단할 질문, 이번 실행의 값, 판단 기준과 할 일, 상태(확인 필요 · 이상 없음). 확인 필요가 먼저 |
 | 4 | 결과 수치 | 「47.7 / 150달러 · 실행 예산의 32%」와 막대, 「9건 → 1건 · 옛 방식과 비교」처럼 값과 기준을 한 줄에 |
 | 5 | 바뀐 것 | 만든 것과 고친 것 |
 | 6 | 자동 검사 결과 | ✓ 통과, ✗ 실패, ○ 건너뜀 |
 | 7 | 위험과 남은 문제 | 높음, 보통, 낮음 |
 | 8 | 다음 단계 | 승인하면 할 일부터 |
-| 9 | 근거 파일 | 프로젝트 기준 상대 경로 |
+| 9 | 근거 파일 | 번호를 매긴 목록. 본문에는 이 번호가 나옵니다 |
 | 10 | 결정을 기록하는 명령 | 사람이 Claude Code 에서 직접 실행하는 명령 3줄 |
 
-필수 키가 빠진 입력, 볼 곳이 없는 확인 항목, 맞지 않는 수치의 기준값, review-gates 기록과 다른 자동 검사 결과가 있으면 `render_report.py` 는 보고서를 만들지 않습니다. 기준값이나 단위가 없는 수치, 두 문장 넘는 결론, 60자 넘는 문장, 대시, 과장하는 말, 설명 없는 약어, 이 컴퓨터의 경로나 메일 주소, 토큰은 경고로 알립니다.
+필수 키가 빠진 입력, 근거가 없는 확인 항목, 맞지 않는 수치의 기준값, review-gates 기록과 다른 자동 검사 결과가 있으면 `render_report.py` 는 보고서를 만들지 않습니다. 기준값이나 단위가 없는 수치, 질문 · 값 · 기준이 빠진 확인 항목, 본문의 파일 경로, 두 문장 넘는 결론, 60자 넘는 문장, 대시, 과장하는 말, 설명 없는 약어, 이 컴퓨터의 경로나 메일 주소, 토큰은 경고로 알립니다.
 
 ## 설치
 
@@ -46,7 +46,7 @@ git clone https://github.com/studio-js/stage-report.git ~/.claude/skills/stage-r
 python3 ~/.claude/skills/review-gates/scripts/gate.py export select -o frag.json
 python3 ~/.claude/skills/stage-report/scripts/render_report.py input.json --gate frag.json \
   --workflow ~/.claude/skills/review-gates/workflows/ai-news.toml -o report.html --md report.md
-python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 43개(예시 3개 포함)
+python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 54개(예시 3개 포함)
 ```
 
 `--workflow` 를 빼면 단계 표시줄 없이 머리줄에 「게이트 2/4」만 나옵니다. review-gates 없이 쓰는 보고서는 `input.json` 하나로 만듭니다(`examples/tone-method-round3`).
@@ -69,4 +69,4 @@ python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 43�
 
 ## 만든 배경
 
-단계를 마친 에이전트가 남긴 결과 파일은 작업마다 형식이 달랐습니다. LMS 키트는 `REPORT.md`, AI 뉴스는 `report.json`, 문체 방식 비교는 `STATUS.md` 였습니다. 어떤 작업이든 사람이 정할 것, 기준값과 비교한 수치, 볼 곳을 한 보고서에서 보려고 보고서 형식과 검사기를 만들었습니다.
+단계를 마친 에이전트가 남긴 결과 파일은 작업마다 형식이 달랐습니다. LMS 키트는 `REPORT.md`, AI 뉴스는 `report.json`, 문체 방식 비교는 `STATUS.md` 였습니다. 어떤 작업이든 사람이 정할 것과 확인할 것, 기준값과 비교한 수치를 한 보고서에서 보려고 보고서 형식과 검사기를 만들었습니다.

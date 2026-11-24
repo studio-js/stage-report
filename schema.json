@@ -110,13 +110,22 @@
     "human_checks": {
       "type": "array",
       "minItems": 1,
+      "description": "사람이 확인할 것. 항목마다 판단할 질문, 이번 실행의 값, 판단 기준과 할 일, 상태를 쓴다. --gate 의 같은 item 항목과 합쳐진다",
       "items": {
         "type": "object",
-        "required": ["item", "where"],
+        "allOf": [
+          { "anyOf": [{ "required": ["question"] }, { "required": ["item"] }] },
+          { "anyOf": [{ "required": ["refs"] }, { "required": ["where"] }] }
+        ],
         "properties": {
-          "item": { "type": "string", "description": "확인할 것(명사구)" },
-          "where": { "type": "string", "description": "볼 곳(파일, 화면, 보고서 구역)" },
-          "basis": { "enum": ["운영", "신규"], "description": "review-gates 정의의 근거 구분. 보고서에는 「원래」(운영) · 「새로」(신규)로 보인다. 구분이 없는 항목은 「이번」(이번 실행에서 더한 확인)" }
+          "question": { "type": "string", "maxLength": 40, "description": "예나 아니오로 답할 질문. 「~인지」 「~했는가」로 끝낸다. 「예」가 승인 쪽이 되게 쓴다" },
+          "finding": { "type": "string", "description": "이번 실행의 값과 사실(실행 기록에서 옮김). 기록에 없으면 「기록 없음」. 파일 경로는 쓰지 않는다" },
+          "criterion": { "type": "string", "description": "어떤 경우에 승인하고 어떤 경우에 수정 요청이나 중단을 고르는지 한 줄" },
+          "status": { "enum": ["확인 필요", "이상 없음"], "description": "확인 필요가 먼저 나오고 구역 머리에 상태별 개수가 나온다. 없으면 확인 필요로 본다" },
+          "refs": { "type": "array", "items": { "type": ["string", "integer"] }, "description": "근거 파일의 경로나 번호(1부터). 보고서에는 「근거 1, 4」로 나온다" },
+          "item": { "type": "string", "description": "review-gates 정의의 확인 대상(추적용, 보고서에는 나오지 않음). 정의의 항목과 합치려면 export 의 글을 그대로 옮긴다" },
+          "where": { "type": "string", "description": "정의의 확인 위치(추적용). refs 가 없으면 이 글 속 경로를 근거 파일과 맞춰 번호를 정한다" },
+          "basis": { "enum": ["운영", "신규"], "description": "review-gates 정의의 근거 구분(추적용, 보고서에는 나오지 않음)" }
         }
       }
     },
@@ -140,7 +149,7 @@
         "type": "object",
         "required": ["path"],
         "properties": {
-          "path": { "type": "string", "description": "프로젝트 기준 상대 경로" },
+          "path": { "type": "string", "description": "프로젝트 기준 상대 경로. 보고서에는 번호를 매긴 목록으로 나오고 본문은 이 번호(근거 1)를 쓴다" },
           "note": { "type": "string", "description": "이 파일에서 가져온 것" }
         }
       }

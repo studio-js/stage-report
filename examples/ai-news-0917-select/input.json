@@ -14,7 +14,7 @@
         "label": "직전 호(0908호)",
         "kind": "compare"
       },
-      "note": "소스군 6개. 기간(09-04 ~ 09-17) 밖 4건 포함"
+      "note": "수집처 6곳. 기간(09-04 ~ 09-17) 밖 4건 포함"
     },
     {
       "name": "검증을 통과한 주제",
@@ -73,45 +73,97 @@
   "changes": [
     "사용자 지시로 1번 꼭지 교체. 1차 선정 꼭지는 발언과 정치 반응뿐이었음. 새 1번은 공개 자료로 고용 규모를 실측한 보도",
     "내린 꼭지는 배경 항목으로 옮김. 2번과 3번 꼭지는 순서와 관점 그대로",
-    "사용자 지시로 3건 모두 저자 신뢰도, 데이터 기간, 이해 상충 확인. 작성 지시에 공개 조건 추가(표본과 지역 한정, 관찰 기간, 자사 발표 여부)",
+    "사용자 지시로 3건 모두 저자 신뢰도, 데이터 기간, 이해 상충 확인. 작성 지시에 자료의 한계 추가(표본과 지역 한정, 관찰 기간, 자사 발표 여부)",
     "과거 호 12개와 대조해 헤드라인 후보 11건 제외(같은 사건 4건 포함)"
   ],
   "checks": [
     {
-      "name": "기간 필터(window_filter.py)",
+      "name": "기간 필터",
       "status": "pass",
       "detail": "기간 밖 4건 분리, 기간 안 95건. 날짜만 보는 코드(모델을 쓰지 않음)",
       "source": "output/0917/02_windowed.json"
     },
     {
-      "name": "중복 제거(dedup.py)",
+      "name": "중복 제거",
       "status": "pass",
       "detail": "주소가 같은 8쌍을 합쳐 주제 91개",
       "source": "output/0917/02_clusters.json"
     },
     {
-      "name": "검증 에이전트(verifier, 3개로 나눠 실행)",
+      "name": "검증 에이전트(3개로 나눠 실행)",
       "status": "pass",
       "detail": "87개 가운데 통과 82개. 출처가 1개뿐인 주제 2개, 같은 사건 병합 3개, 재수집 요청 0건",
       "source": "output/0917/03_verified.json, verify_shards.json"
     },
     {
-      "name": "과거 호 대조(knowledge.py match)",
+      "name": "과거 호 대조",
       "status": "pass",
       "detail": "후보 84개를 과거 호 항목 530건과 대조. 같은 사건 34개, 관련 43개, 새 주제 7개",
       "source": "output/0917/07_prior_coverage.json"
     },
     {
-      "name": "내용 다양성 검사(knowledge.py diversity)",
+      "name": "내용 다양성 검사",
       "status": "skip",
-      "detail": "결과 파일이 없어 curator 가 꼭지 3건의 주제를 직접 비교해 대신함",
+      "detail": "결과 파일이 없어 선정 에이전트(curator)가 꼭지 3건의 주제를 직접 비교함",
       "source": "output/0917/report.json 의 notes"
     }
   ],
   "human_checks": [
     {
+      "item": "라인업 3건과 예비 후보, 바꿀 꼭지(후보 보드의 id 로 지정)",
+      "question": "선정한 꼭지 그대로 이번 호를 내도 되는지",
+      "finding": "선정 3건은 데이터센터 고용 실측, AI 숙제와 시험 점수, AI 수학 증명과 수학계 반발. 1번은 사용자 지시로 교체. 논문과 도구·핸즈온 꼭지는 0건(논문 0건은 2호 연속). 예비 2건(거절 회로 논문, 학습 재현 모델 공개)으로 바로 바꿀 수 있음",
+      "criterion": "꼭지 3개로 충분하면 승인. 논문이나 도구 꼭지가 필요하면 예비 후보로 바꾸도록 수정 요청",
+      "status": "확인 필요",
+      "refs": [
+        "output/0917/04_selected/lineup.json",
+        "output/0917/04_selected/candidates_board.md"
+      ]
+    },
+    {
+      "item": "이번 호의 테마와 꼭지 수",
+      "question": "테마와 꼭지 수가 기본 형식에 맞는지",
+      "finding": "테마는 「약속된 숫자와 실측된 숫자」. 심층 3건, 곁들임 0건으로 기본 형식(심층 3건)과 같음",
+      "criterion": "기본 형식이고 꼭지 3개가 모두 테마에 맞으면 승인. 형식이나 테마를 바꾸려면 수정 요청",
+      "status": "이상 없음",
+      "refs": [
+        "output/0917/04_selected/rationale.md"
+      ]
+    },
+    {
+      "item": "선정한 자료의 저자 신뢰도, 데이터 기간, 이해 상충",
+      "question": "선정한 자료의 한계가 작성 지시에 들어갔는지",
+      "finding": "3건 모두 작성 지시에 자료의 한계를 넣음. 1번은 공개 자료가 있는 20개 프로젝트와 영국 한정, 업계와 정부의 반박. 2번은 중국 한 개 현의 준실험과 관찰 기간(2022-09~2025-06). 3번은 OpenAI 자사 발표와 제3자 수학 심사 미완",
+      "criterion": "꼭지 3개 모두 한계가 들어갔으면 승인. 빠진 한계가 있으면 작성 지시를 고치도록 수정 요청",
+      "status": "이상 없음",
+      "refs": [
+        "output/0917/04_selected/lineup.json",
+        "output/0917/03_verified.json"
+      ]
+    },
+    {
+      "item": "과거 호와 같은 사건으로 나온 꼭지와 직전 호와 테마가 가까운 꼭지",
+      "question": "과거 호와 같은 사건을 다시 다루지 않는지",
+      "finding": "2번 꼭지는 과거 호 대조에서 같은 사건으로 나옴. 연결된 과거 항목 3개는 사건이 달라 유사도 오탐으로 보고 유지. 3번 꼭지(AI와 수학)는 직전 0908호 2번 꼭지와 테마가 가까움(사건, 주체, 관점은 다름)",
+      "criterion": "같은 사건이 없고 테마가 가까운 것을 받아들이면 승인. 두 호 연속 AI와 수학을 피하려면 3번을 예비 2순위로 바꾸도록 수정 요청",
+      "status": "확인 필요",
+      "refs": [
+        "output/0917/07_prior_coverage.json",
+        "output/0917/04_selected/lineup.json",
+        "output/0917/report.json"
+      ]
+    },
+    {
       "item": "주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것",
-      "where": "`output/0917/04_selected/lineup.json` 의 `dedup_residual_duplicate` 경고"
+      "question": "중복으로 남은 보고서 2건이 선정 3건에서 빠졌는지",
+      "finding": "같은 주소의 조사 보고서 1편이 검증 결과에 2건으로 남음. 2건 모두 직전 호 테마의 재탕으로 헤드라인 후보에서 빠져 선정 3건에 없음",
+      "criterion": "선정에서 빠졌으면 승인하고 중복 제거 단계를 고칠 일은 따로 기록. 선정에 들어갔으면 수정 요청",
+      "status": "이상 없음",
+      "where": "`output/0917/04_selected/lineup.json` 의 `dedup_residual_duplicate` 경고",
+      "refs": [
+        "output/0917/04_selected/lineup.json",
+        "output/0917/03_verified.json"
+      ]
     }
   ],
   "risks": [
@@ -121,7 +173,7 @@
     },
     {
       "level": "보통",
-      "text": "2번 꼭지가 과거 호 대조에서 같은 사건으로 나왔지만 같은 사건으로 나온 과거 항목은 주제가 다름. curator 는 유사도 오탐으로 보고 선정을 유지"
+      "text": "2번 꼭지가 과거 호 대조에서 같은 사건으로 나왔지만 연결된 과거 항목은 주제가 다름. 선정 에이전트(curator)는 유사도 오탐으로 보고 선정을 유지"
     },
     {
       "level": "낮음",
@@ -129,13 +181,13 @@
     }
   ],
   "next": [
-    "승인하면 writer 가 `05_draft.md` 작성. 꼭지마다 작성 지시의 공개 조건 반영",
-    "꼭지를 바꾸려면 후보 보드의 id 로 수정 요청. 교체는 `decisions.json` 의 force_include, force_exclude 로 반영"
+    "승인하면 작성 에이전트(writer)가 초안 작성. 꼭지마다 작성 지시의 자료 한계 반영",
+    "꼭지를 바꾸려면 후보 보드의 id로 수정 요청. 바꾼 꼭지는 선정 결정 기록(넣을 꼭지, 뺄 꼭지)에 반영"
   ],
   "evidence": [
     {
       "path": "output/0917/01_raw/",
-      "note": "소스군 6개의 수집 기록 99줄"
+      "note": "수집처 6곳의 수집 기록 99줄"
     },
     {
       "path": "output/0917/02_windowed.json",
@@ -162,8 +214,12 @@
       "note": "선정 3건, 분야 구성, 경고, 1번 꼭지 교체 메모"
     },
     {
+      "path": "output/0917/04_selected/candidates_board.md",
+      "note": "검증한 후보 82건의 표(후보 보드), 예비 후보"
+    },
+    {
       "path": "output/0917/04_selected/rationale.md",
-      "note": "선정 이유와 공개 조건(9번)"
+      "note": "선정 이유와 자료의 한계(9번)"
     },
     {
       "path": "output/0917/report.json",
@@ -173,5 +229,24 @@
       "path": "output/0908/report.json",
       "note": "직전 호 수집 161건"
     }
-  ]
+  ],
+  "decision": {
+    "options": [
+      {
+        "kind": "approve",
+        "label": "승인",
+        "effect": "작성 에이전트(writer)가 초안 작성"
+      },
+      {
+        "kind": "revise",
+        "label": "수정 요청",
+        "effect": "바꿀 꼭지를 후보 보드(검증한 후보 전체 표)의 id로 지정해 다시 선정"
+      },
+      {
+        "kind": "stop",
+        "label": "중단",
+        "effect": "이번 호를 내지 않음"
+      }
+    ]
+  }
 }

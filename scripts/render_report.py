@@ -33,8 +33,8 @@ STATUS = {"pass": ("✓", "통과"), "fail": ("✗", "실패"), "skip": ("○", 
 LEVELS = ("높음", "보통", "낮음")
 KIND_LABEL = {"approve": "승인", "revise": "수정 요청", "stop": "중단"}
 KIND_IF = {"approve": "승인하면", "revise": "수정 요청하면", "stop": "중단하면"}
-BASIS_TAG = {"운영": "원래", "신규": "새로"}
-TAG_NOTE = {"원래": "운영에서 하던 확인", "새로": "새로 넣은 확인", "이번": "이번 실행에서 더한 확인"}
+CHECK_STATES = ("확인 필요", "이상 없음")  # 사람이 확인할 것의 상태. 확인 필요가 먼저 보인다
+MAX_QUESTION = 40
 METRIC_KINDS = ("part", "compare", "reference")
 DASHES = ("—", "–", "―")
 OVERSTATED = ("획기적", "혁신적", "압도적", "완벽", "대폭", "극적", "놀라운", "엄청난", "결정적", "최고의", "무조건",
@@ -42,7 +42,6 @@ OVERSTATED = ("획기적", "혁신적", "압도적", "완벽", "대폭", "극적
 KNOWN_ABBR = {"AI", "HTML", "PDF", "PNG", "JPG", "JSON", "CSV", "URL", "MB", "GB", "KB", "ID", "OK", "UTC", "KST"}
 ABBR_RE = re.compile(r"(?<![A-Za-z0-9_./-])([A-Z]{2,6})(?![A-Za-z0-9_])")
 CODE_RE = re.compile(r"`([^`]+)`")
-PATH_RE = re.compile(r"(?<![\w`])((?:[\w.\-가-힣]+/)+[\w.\-가-힣]*|[\w\-]+\.(?:jsonl|json|md|py|mjs|js|html|toml|yaml|yml|sh|png|mp4|csv|txt))(?![\w`])")
 MAX_SENTENCE = 60
 MAX_CONCLUSION_SENTENCES = 2
 ABS_PATH_RE = re.compile(r"^(/|~|[A-Za-z]:\\)|/Users/|/home/")
@@ -89,9 +88,18 @@ def merge_gate(data: dict, frag: dict, rep: Report) -> dict:
         if not dec.get(key) and fdec.get(key):
             dec[key] = fdec[key]
     out["decision"] = dec
-    have = {text_of(h.get("item")) for h in out.get("human_checks") or [] if isinstance(h, dict)}
-    merged = [h for h in frag.get("human_checks") or [] if text_of(h.get("item")) not in have]
-    out["human_checks"] = merged + list(out.get("human_checks") or [])
+    # 정의에서 온 확인 항목에 입력의 같은 항목(item 글이 같은 것)의 질문 · 값 · 기준 · 상태를 합친다
+    mine = [dict(h) for h in out.get("human_checks") or [] if isinstance(h, dict)]
+    by_item = {text_of(h.get("item")): h for h in mine if text_of(h.get("item")).strip()}
+    merged, used = [], set()
+    for g in frag.get("human_checks") or []:
+        key = text_of(g.get("item"))
+        if key in by_item:
+            merged.append({**g, **by_item[key]})
+            used.add(key)
+        else:
+            merged.append(dict(g))
+    out["human_checks"] = merged + [h for h in mine if text_of(h.get("item")) not in used]
     fchecks = frag.get("checks")
     if fchecks:
         mine = {text_of(c.get("name")): c for c in out.get("checks") or [] if isinstance(c, dict)}
@@ -172,6 +180,94 @@ def part_ready(m: dict) -> bool:
     unit = text_of(m.get("unit"))
     return (is_num(m.get("value")) and is_num(base.get("value")) and base["value"] > 0
             and text_of(base.get("unit", unit)) == unit)
+
+
+FILE_EXT = r"(?:jsonl|json|md|py|mjs|js|ts|tsx|html|toml|yaml|yml|sh|csv|txt|png|mp4|webm|env|log)"
+
+
+def find_paths(text: str) -> list[str]:
+    """글 속의 파일 경로와 파일 이름. 「a/b.md」, 「a/b/」, 「a/b/c」, 「SETUP.md」는 잡고 「./lms」 같은 명령과 「A/B」는 잡지 않는다."""
+    hits = []
+    for tok in re.findall(r"[\w\-가-힣./~]+", text_of(text)):
+        t = tok.strip(".,")
+        if "/" in t:
+            segs = [s for s in t.split("/") if s]
+            if not segs:
+                continue
+            has_ext = re.search(r"\.[A-Za-z][A-Za-z0-9]{0,4}$", segs[-1]) is not None
+            if t.startswith(("./", "~/", "/")):
+                if has_ext or len(segs) >= 2:
+                    hits.append(t)
+            elif re.match(r"[A-Za-z_가-힣]", segs[0]) and (has_ext or t.endswith("/") or len(segs) >= 3):
+                hits.append(t)
+        elif re.fullmatch(rf"[\w\-가-힣]+\.{FILE_EXT}", t):
+            hits.append(t)
+    return hits
+
+
+def evidence_index(data: dict) -> dict:
+    """근거 파일의 경로 → 번호(1부터)."""
+    out = {}
+    for i, e in enumerate(data.get("evidence") or [], 1):
+        if isinstance(e, dict) and text_of(e.get("path")).strip():
+            out.setdefault(text_of(e["path"]).strip(), i)
+    return out
+
+
+def match_evidence(token: str, index: dict) -> int | None:
+    """경로나 파일 이름을 근거 파일 번호로. 끝부분이 같은 경로가 하나뿐일 때만 맞춘다(state.json → runs/…/state.json)."""
+    t = token.strip()
+    if t in index:
+        return index[t]
+    tail = t.rstrip("/")
+    cands = {n for p, n in index.items() if p.rstrip("/").endswith("/" + tail)}
+    return cands.pop() if len(cands) == 1 else None
+
+
+def ref_numbers(obj: dict, index: dict, keys: tuple = ("where", "source")) -> list[int]:
+    """항목의 근거 번호. refs 가 있으면 그것을, 없으면 where · source 글 속의 경로를 근거 파일과 맞춰 쓴다."""
+    out: list[int] = []
+    raw = obj.get("refs")
+    if isinstance(raw, list) and raw:
+        for r in raw:
+            n = r if is_num(r) and int(r) == r and 1 <= r <= max(index.values(), default=0) else match_evidence(text_of(r), index)
+            if n and n not in out:
+                out.append(int(n))
+        return out
+    for key in keys:
+        for tok in find_paths(text_of(obj.get(key))):
+            n = match_evidence(tok, index)
+            if n and n not in out:
+                out.append(n)
+    return out
+
+
+def unresolved_refs(raw, index: dict) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    top = max(index.values(), default=0)
+    return [text_of(r) for r in raw
+            if not ((is_num(r) and int(r) == r and 1 <= r <= top) or match_evidence(text_of(r), index))]
+
+
+def lint_paths(data: dict, rep: Report) -> None:
+    """읽는 사람이 열 수 없는 파일 경로가 본문에 있는지 본다. 경로는 근거 파일 목록에만 둔다.
+    결정 선택지(정의에서 옴), 결정 명령, 근거 파일, where · source · refs 는 보지 않는다."""
+    dec = data.get("decision") or {}
+    texts = [("결론", data.get("conclusion")), ("사람이 정할 것", dec.get("question")),
+             ("에이전트 의견", (dec.get("recommendation") or {}).get("reason"))]
+    for m in data.get("metrics") or []:
+        texts += [("결과 수치", m.get("name")), ("결과 수치 메모", m.get("note")), ("결과 수치 설명", m.get("compare")),
+                  ("기준값", (m.get("baseline") or {}).get("label"))]
+    texts += [("바뀐 것", c) for c in data.get("changes") or []]
+    for c in data.get("checks") or []:
+        texts += [("자동 검사", c.get("name")), ("자동 검사 내용", c.get("detail"))]
+    texts += [("위험", r.get("text")) for r in data.get("risks") or []]
+    texts += [("다음 단계", n) for n in data.get("next") or []]
+    for where, t in texts:
+        hits = find_paths(text_of(t))
+        if hits:
+            rep.warn(f"{where}에 파일 경로가 있습니다({', '.join(hits[:2])}). 무엇인지 말로 쓰고 경로는 근거 파일에 둡니다")
 
 
 def validate(data: dict, rep: Report) -> None:
@@ -264,11 +360,33 @@ def validate(data: dict, rep: Report) -> None:
     if not isinstance(humans, list) or not humans:
         rep.err("human_checks(사람이 확인할 것)가 없습니다")
     else:
+        index = evidence_index(data)
         for i, h in enumerate(humans, 1):
-            if not text_of(h.get("item")).strip():
-                rep.err(f"{i}번째 사람 확인 항목에 item 이 없습니다")
-            if not text_of(h.get("where")).strip():
-                rep.err(f"사람 확인 「{h.get('item')}」에 where(볼 곳)가 없습니다")
+            name = text_of(h.get("question") or h.get("item")).strip()
+            label = f"사람 확인 「{name[:24]}」" if name else f"{i}번째 사람 확인 항목"
+            if not name:
+                rep.err(f"{label}에 question(판단할 질문)과 item 이 모두 없습니다")
+            if not text_of(h.get("where")).strip() and not h.get("refs"):
+                rep.err(f"{label}에 근거(refs 또는 where)가 없습니다")
+            status = h.get("status")
+            if status is not None and status not in CHECK_STATES:
+                rep.err(f"{label}의 status 는 「확인 필요」 · 「이상 없음」 가운데 하나입니다")
+            for key, what in (("question", "판단할 질문"), ("finding", "이번 실행의 값. 기록에 없으면 「기록 없음」"),
+                              ("criterion", "판단 기준과 할 일"), ("status", "확인 필요 · 이상 없음")):
+                if not text_of(h.get(key)).strip():
+                    rep.warn(f"{label}에 {key}({what})가 없습니다")
+            q = text_of(h.get("question")).strip()
+            if q and len(q) > MAX_QUESTION:
+                rep.warn(f"{label}: 질문이 깁니다({len(q)}자). {MAX_QUESTION}자 안으로 줄입니다")
+            if q and not re.search(r"(지|가|까|\?)$", q):
+                rep.warn(f"{label}: 질문은 「~인지」 「~했는가」처럼 예나 아니오로 답할 꼴로 끝냅니다: {q}")
+            for key in ("question", "finding", "criterion"):
+                hits = find_paths(text_of(h.get(key)))
+                if hits:
+                    rep.warn(f"{label}의 {key}에 파일 경로가 있습니다({', '.join(hits[:2])}). "
+                             "경로는 근거 파일로 옮기고 항목에는 refs 로 근거 번호만 줍니다")
+            for ref in unresolved_refs(h.get("refs"), index):
+                rep.warn(f"{label}의 refs 「{ref}」가 근거 파일 목록에 없습니다")
     risks = data.get("risks")
     if not isinstance(risks, list):
         rep.err("risks(위험과 남은 문제)가 목록이 아닙니다(없으면 빈 목록)")
@@ -291,6 +409,7 @@ def validate(data: dict, rep: Report) -> None:
             elif ABS_PATH_RE.search(path):
                 rep.warn(f"근거 파일 경로가 절대 경로입니다: {path}. 공개할 보고서는 프로젝트 기준 상대 경로로 씁니다")
     lint_text(data, rep)
+    lint_paths(data, rep)
     lint_private(data, rep)
 
 
@@ -314,7 +433,10 @@ def all_texts(data: dict) -> list[tuple[str, str]]:
         out.append(("자동 검사", text_of(c.get("name"))))
         out.append(("자동 검사 내용", text_of(c.get("detail"))))
     for h in data.get("human_checks") or []:
-        out.append(("사람이 확인할 것", text_of(h.get("item"))))
+        # 질문이 있으면 정의의 item 글은 보이지 않으므로 질문 · 값 · 기준만 본다
+        out.append(("사람이 확인할 것", text_of(h.get("question") or h.get("item"))))
+        out.append(("사람이 확인할 것의 값", text_of(h.get("finding"))))
+        out.append(("사람이 확인할 것의 기준", text_of(h.get("criterion"))))
     for r in data.get("risks") or []:
         out.append(("위험", text_of(r.get("text"))))
     for n in data.get("next") or []:
@@ -391,6 +513,7 @@ def keep_lines(s: str, after_code: bool = False) -> str:
     보이지 않는 글자를 넣고, 영문 · 숫자 · 코드 뒤에 띄어 쓴 조사(「Netlify 의」)는 앞말과 같은 줄에 남긴다."""
     s = re.sub(r"(?<=[^\s(])\(", WJ + "(", s)
     s = re.sub(r"(?<=[)%」』])(?=[가-힣])", WJ, s)
+    s = re.sub(r"(?<=\d)([-~])(?=\d)", WJ + r"\1" + WJ, s)  # 날짜와 범위(2022-09~2025-06)는 끊지 않는다
     s = re.sub(rf"(?<=[A-Za-z0-9.)\]」』]) (?={PARTICLE}(?![가-힣]))", "\u00a0", s)
     if after_code:
         s = re.sub(rf"^ (?={PARTICLE}(?![가-힣]))", "\u00a0", s)
@@ -409,14 +532,6 @@ def inline(x) -> str:
     for i, p in enumerate(parts):
         out.append(f"<code>{code_text(p)}</code>" if i % 2 else keep_lines(esc(p), after_code=i > 0))
     return "".join(out)
-
-
-def inline_paths(x) -> str:
-    """볼 곳처럼 경로가 섞인 글: 경로처럼 보이는 말도 코드 서식으로."""
-    text = text_of(x)
-    if "`" in text:
-        return inline(text)
-    return inline(PATH_RE.sub(lambda m: f"`{m.group(1)}`", text))
 
 
 def fmt_num(v) -> str:
@@ -515,11 +630,25 @@ def shared_compare_label(views: list[dict]) -> str:
     return ""
 
 
-def check_tags(humans: list[dict]) -> list[str]:
-    """확인 항목의 출처 표시. 정의에 basis 가 있는 항목이 하나라도 있을 때만 쓴다."""
-    if not any(h.get("basis") in BASIS_TAG for h in humans):
-        return ["" for _ in humans]
-    return [BASIS_TAG.get(h.get("basis"), "이번") for h in humans]
+def check_views(data: dict) -> list[dict]:
+    """사람이 확인할 것을 보일 차례로: 확인 필요가 먼저, 같은 상태 안에서는 입력 차례.
+    상태가 없는 항목은 확인 필요로 본다. 정의의 item · where · basis 는 추적용이라 보이지 않는다."""
+    index = evidence_index(data)
+    views = []
+    for i, h in enumerate(data.get("human_checks") or []):
+        status = h.get("status") if h.get("status") in CHECK_STATES else CHECK_STATES[0]
+        views.append({"status": status, "question": text_of(h.get("question") or h.get("item")),
+                      "finding": text_of(h.get("finding")), "criterion": text_of(h.get("criterion")),
+                      "refs": ref_numbers(h, index, ("where",)), "order": i})
+    return sorted(views, key=lambda v: (CHECK_STATES.index(v["status"]), v["order"]))
+
+
+def check_summary(views: list[dict]) -> str:
+    return " · ".join(f"{s} {sum(1 for v in views if v['status'] == s)}개" for s in CHECK_STATES)
+
+
+def refs_text(nums: list[int]) -> str:
+    return "근거 " + ", ".join(str(n) for n in sorted(nums)) if nums else ""
 
 
 def option_label(o: dict) -> str:
@@ -588,7 +717,6 @@ h1{margin:18px 0 0;font-size:25px;line-height:1.32;font-weight:650;letter-spacin
 h2{margin:0 0 12px;font-size:15px;font-weight:650;line-height:1.45}
 h2.kicker{margin:0 0 4px;font-size:13px;color:var(--sub)}
 .h2note{margin-left:8px;color:var(--sub);font-size:12.5px;font-weight:500}
-.legend{margin:-6px 0 8px;color:var(--sub);font-size:12.5px;line-height:1.5}
 .lead{margin-top:26px}
 .conclusion{margin:0;font-size:17px;line-height:1.62;font-weight:560;color:var(--ink)}
 .conclusion .s{display:block;text-wrap:balance}
@@ -606,7 +734,7 @@ td{padding:8px 12px 8px 0;vertical-align:top}
 tr+tr td{border-top:1px solid var(--line)}
 .small{display:block;margin-top:2px;color:var(--sub);font-size:12.5px;line-height:1.5;font-weight:400}
 code{font-family:var(--mono);font-size:.86em;background:var(--panel);border-radius:3px;padding:0 2px}
-.small code,.where code,code.path{background:none;padding:0;border-radius:0;overflow-wrap:anywhere;word-break:normal}
+.small code,.kv code,code.path{background:none;padding:0;border-radius:0;overflow-wrap:anywhere;word-break:normal}
 code.path{font-size:12px}
 .st{white-space:nowrap;font-weight:600;color:var(--ink)}
 .st.fail{color:var(--fail)}
@@ -614,13 +742,15 @@ code.path{font-size:12px}
 ul.plain,ol.plain{margin:0;padding-left:1.2em}
 ul.plain li,ol.plain li{padding:2px 0}
 ul.checks{list-style:none;margin:0;padding:0}
-ul.checks li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 8px;padding:8px 0}
+ul.checks li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:0 14px;padding:10px 0}
 ul.checks li+li{border-top:1px solid var(--line)}
-.box{width:12px;height:12px;margin-top:6px;border:1.5px solid var(--line2);border-radius:2px}
-.it{margin:0;color:var(--ink)}
-.where{margin:1px 0 0;color:var(--sub);font-size:12.5px;line-height:1.5}
-.where .k{margin-right:6px}
-.basis{color:var(--sub);font-size:12.5px;white-space:nowrap;padding-top:2px}
+.state{font-size:13px;line-height:1.7;font-weight:650;color:var(--ink);white-space:nowrap}
+.ok .state{color:var(--sub);font-weight:500}
+.q{margin:0;font-weight:600;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;margin:3px 0 0;font-size:13.5px;line-height:1.55}
+.kv dt{color:var(--sub);font-size:12.5px;line-height:1.7;white-space:nowrap}
+.kv dd{margin:0}
+.refs{margin-left:6px;color:var(--faint);font-size:12px;white-space:nowrap}
 ul.metrics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px}
 ul.metrics.bars{grid-template-columns:minmax(0,1fr) 8.5rem auto}
 ul.metrics li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:8px 0}
@@ -638,10 +768,11 @@ ul.risks li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;paddi
 .lv{font-weight:600;white-space:nowrap;color:var(--ink)}
 .lv.high{color:var(--fail)}
 .lv.low{color:var(--sub);font-weight:500}
-ul.files{list-style:none;margin:0;padding:0}
-ul.files li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;padding:6px 0;align-items:baseline}
-ul.files li+li{border-top:1px solid var(--line)}
-ul.files .small{margin-top:0}
+ol.files{list-style:none;margin:0;padding:0}
+ol.files li{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr);gap:2px 14px;padding:6px 0;align-items:baseline}
+ol.files li+li{border-top:1px solid var(--line)}
+ol.files .n{color:var(--sub);font-size:12.5px;font-variant-numeric:tabular-nums}
+ol.files .small{margin-top:0}
 .none{margin:0;color:var(--sub)}
 section.cmds h2{font-size:13px;color:var(--sub);margin-bottom:4px}
 .cmds p{margin:0 0 8px;color:var(--sub);font-size:12.5px}
@@ -660,10 +791,12 @@ section.cmds h2{font-size:13px;color:var(--sub);margin-bottom:4px}
  .flow li{font-size:12px}
  .opts{grid-template-columns:1fr;gap:0}
  .opts dd{margin-bottom:6px}
+ ul.checks li{grid-template-columns:1fr;gap:0}
  ul.metrics,ul.metrics.bars{grid-template-columns:minmax(0,1fr) auto}
  ul.metrics .barcell{grid-column:1/-1;order:3;margin-top:6px}
  .mn.wide{grid-column:auto}
- ul.files li{grid-template-columns:1fr}
+ ol.files li{grid-template-columns:1.6em minmax(0,1fr)}
+ ol.files .small{grid-column:2}
 }
 @media print{
  @page{size:A4;margin:14mm 15mm 16mm}
@@ -674,13 +807,20 @@ section.cmds h2{font-size:13px;color:var(--sub);margin-bottom:4px}
  .ask{font-size:11pt}
  table{font-size:9.5pt}
  th{font-size:8.5pt}
- .small,.where,.msub,.basis,.legend,.cmds p{font-size:8.5pt}
+ .small,.msub,.kv,.kv dt,.refs,.state,.cmds p{font-size:8.5pt}
+ .q{font-size:9.5pt;line-height:1.5}
  .cmds pre{font-size:7.5pt}
- .lead{margin-top:18px}
- .decide{margin-top:14px;padding:12px 16px 10px}
- section.part{margin-top:20px;padding-top:14px}
+ h1{margin-top:12px}
+ .flow{margin-top:8px}
+ .meta{margin-top:5px}
+ .lead{margin-top:14px}
+ .decide{margin-top:12px;padding:12px 16px 10px}
+ section.part{margin-top:16px;padding-top:12px}
  h2{margin-bottom:8px}
- ul.checks li,ul.metrics li{padding:6px 0}
+ ul.checks li{padding:5px 0}
+ ul.metrics li{padding:4px 0}
+ .kv{line-height:1.4;margin-top:1px}
+ .msub{line-height:1.4}
  .decide,.bar,.bar span,code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  tr,li,.decide{break-inside:avoid}
  h2{break-after:avoid}
@@ -740,18 +880,23 @@ def render_html(data: dict) -> str:
         out.append(f'<p class="rec"><b>에이전트 의견</b>{esc(label)}. {inline(rec.get("reason"))}</p>')
     out.append("</section>")
 
-    # 사람이 확인할 것
-    humans = data.get("human_checks") or []
-    tags = check_tags(humans)
-    out.append('<section class="part" aria-labelledby="h-human"><h2 id="h-human">사람이 확인할 것</h2>')
-    used = [t for t in TAG_NOTE if t in tags]
-    if used:
-        out.append('<p class="legend">' + " · ".join(f"{t}: {TAG_NOTE[t]}" for t in used) + "</p>")
-    out.append('<ul class="checks">')
-    for h, tag in zip(humans, tags):
-        out.append(f'<li><span class="box" aria-hidden="true"></span><div><p class="it">{inline(h.get("item"))}</p>'
-                   f'<p class="where"><span class="k">볼 곳</span>{inline_paths(h.get("where"))}</p></div>'
-                   f'<span class="basis">{esc(tag)}</span></li>')
+    # 사람이 확인할 것: 상태, 판단할 질문, 이번 실행의 값, 판단 기준과 할 일. 확인 필요가 먼저
+    views_h = check_views(data)
+    out.append(f'<section class="part" aria-labelledby="h-human"><h2 id="h-human">사람이 확인할 것'
+               f'<span class="h2note">{check_summary(views_h)}</span></h2><ul class="checks">')
+    for v in views_h:
+        refs = f'<span class="refs">{refs_text(v["refs"])}</span>' if v["refs"] else ""
+        rows = []
+        if v["finding"]:
+            rows.append(f"<dt>이번 실행</dt><dd>{inline(v['finding'])}{refs}</dd>")
+            refs = ""
+        if v["criterion"]:
+            rows.append(f"<dt>기준</dt><dd>{inline(v['criterion'])}{refs}</dd>")
+            refs = ""
+        kv = f'<dl class="kv">{"".join(rows)}</dl>' if rows else ""
+        cls = "need" if v["status"] == CHECK_STATES[0] else "ok"
+        out.append(f'<li class="{cls}"><span class="state">{esc(v["status"])}</span>'
+                   f'<div><p class="q">{inline(v["question"])}{refs}</p>{kv}</div></li>')
     out.append("</ul></section>")
 
     # 결과 수치
@@ -798,10 +943,13 @@ def render_html(data: dict) -> str:
     summary = f"통과 {counts['pass']} · 실패 {counts['fail']}" + (f" · 건너뜀 {counts['skip']}" if counts["skip"] else "")
     out.append(f'<section class="part" aria-labelledby="h-auto"><h2 id="h-auto">자동 검사 결과<span class="h2note">{summary}</span></h2>')
     if checks:
+        index = evidence_index(data)
         out.append('<div class="wrap"><table><thead><tr><th>결과</th><th>검사</th><th>내용</th></tr></thead><tbody>')
         for c in checks:
             mark, w = STATUS.get(c.get("status"), ("?", text_of(c.get("status"))))
-            src = f'<span class="small">{inline_paths(c.get("source"))}</span>' if c.get("source") else ""
+            # 명령과 경로는 보이지 않고 근거 파일 번호만 보인다
+            nums = ref_numbers(c, index, ("source",))
+            src = f'<span class="small">{refs_text(nums)}</span>' if nums else ""
             out.append(f"<tr><td><span class=\"st {esc(c.get('status'))}\">{mark} {w}</span></td>"
                        f"<td>{inline(c.get('name'))}</td><td>{inline(c.get('detail'))}{src}</td></tr>")
         out.append("</tbody></table></div>")
@@ -831,11 +979,11 @@ def render_html(data: dict) -> str:
     out.append("</section>")
 
     # 근거 파일
-    out.append('<section class="part" aria-labelledby="h-files"><h2 id="h-files">근거 파일</h2><ul class="files">')
-    for e in data.get("evidence") or []:
+    out.append('<section class="part" aria-labelledby="h-files"><h2 id="h-files">근거 파일</h2><ol class="files">')
+    for i, e in enumerate(data.get("evidence") or [], 1):
         note = f'<span class="small">{inline(e.get("note"))}</span>' if e.get("note") else ""
-        out.append(f'<li><code class="path">{code_text(e.get("path"))}</code>{note}</li>')
-    out.append("</ul></section>")
+        out.append(f'<li><span class="n">{i}</span><code class="path">{code_text(e.get("path"))}</code>{note}</li>')
+    out.append("</ol></section>")
 
     # 결정을 기록하는 명령
     if dec.get("commands"):
@@ -873,15 +1021,14 @@ def render_md(data: dict) -> str:
     if rec:
         label = text_of(rec.get("label")) or KIND_LABEL.get(rec.get("kind"), "")
         lines += ["", f"에이전트 의견: {label}. {rec.get('reason', '')}"]
-    humans = data.get("human_checks") or []
-    tags = check_tags(humans)
-    lines += ["", "## 사람이 확인할 것", ""]
-    used = [t for t in TAG_NOTE if t in tags]
-    if used:
-        lines += [" · ".join(f"{t}: {TAG_NOTE[t]}" for t in used), ""]
-    for h, tag in zip(humans, tags):
-        lines.append(f"- [ ] {h.get('item')}" + (f" · {tag}" if tag else ""))
-        lines.append(f"  - 볼 곳: {h.get('where')}")
+    views_h = check_views(data)
+    lines += ["", "## 사람이 확인할 것", "", check_summary(views_h), ""]
+    for v in views_h:
+        lines.append(f"- **{v['status']}** · {v['question']}" + (f" ({refs_text(v['refs'])})" if v["refs"] else ""))
+        if v["finding"]:
+            lines.append(f"  - 이번 실행: {v['finding']}")
+        if v["criterion"]:
+            lines.append(f"  - 기준: {v['criterion']}")
     metrics = data.get("metrics") or []
     views = [metric_view(m) for m in metrics]
     shared = shared_compare_label(views)
@@ -897,10 +1044,12 @@ def render_md(data: dict) -> str:
         lines.append("없음")
     lines += ["", "## 바뀐 것", ""] + ([f"- {c}" for c in data.get("changes") or []] or ["없음"])
     checks = data.get("checks") or []
+    index = evidence_index(data)
     lines += ["", "## 자동 검사 결과", ""]
     for c in checks:
         mark, w = STATUS.get(c.get("status"), ("?", ""))
-        lines.append(f"- {mark} {w} · {c.get('name')} · {c.get('detail', '')}")
+        nums = ref_numbers(c, index, ("source",))
+        lines.append(f"- {mark} {w} · {c.get('name')} · {c.get('detail', '')}" + (f" ({refs_text(nums)})" if nums else ""))
     if not checks:
         lines.append("없음")
     lines += ["", "## 위험과 남은 문제", ""]
@@ -908,8 +1057,8 @@ def render_md(data: dict) -> str:
     lines += [f"- {r.get('level')} · {r.get('text')}" for r in risks] if risks else ["없음"]
     lines += ["", "## 다음 단계", ""] + ([f"{i}. {n}" for i, n in enumerate(data.get("next") or [], 1)] or ["없음"])
     lines += ["", "## 근거 파일", ""]
-    for e in data.get("evidence") or []:
-        lines.append(f"- `{e.get('path')}`" + (f" · {e.get('note')}" if e.get("note") else ""))
+    for i, e in enumerate(data.get("evidence") or [], 1):
+        lines.append(f"{i}. `{e.get('path')}`" + (f" · {e.get('note')}" if e.get("note") else ""))
     if dec.get("commands"):
         lines += ["", "## 결정을 기록하는 명령", "", "사람이 Claude Code 입력 창에서 직접 실행. 에이전트는 실행하지 않음",
                   "", "```", *dec["commands"], "```"]
