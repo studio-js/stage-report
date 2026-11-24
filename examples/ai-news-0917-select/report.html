@@ -6,162 +6,215 @@
 <meta name="style" content="gaejo">
 <title>선별 · AI 뉴스 발행 · 0917호</title>
 <style>
-:root{--bg:#f7f6f3;--paper:#fff;--ink:#1a1918;--sub:#6f6b64;--faint:#8f8a81;--line:#e4e1da;--line2:#d3cec4;
---panel:#f7f6f3;--fail:#9a3b2a;--warn:#865a17;
---sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
---mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+:root{--bg:#f7f6f3;--paper:#fff;--ink:#1a1918;--body:#3a3835;--muted:#58554f;--sub:#6f6b64;--faint:#8f8a81;
+--line:#e4e1da;--line2:#d3cec4;--panel:#f7f6f3;--track:#e7e4de;--bar:#a29d95;--fail:#9a3326;
+--sans:"Pretendard","Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:light dark}
+@media screen and (prefers-color-scheme:dark){:root{--bg:#131211;--paper:#1c1b19;--ink:#f0ede8;--body:#d6d2ca;
+--muted:#b3aea5;--sub:#9a958c;--faint:#7f7a72;--line:#34322e;--line2:#4a4741;--panel:#262421;--track:#2c2a27;
+--bar:#7f7a72;--fail:#f08a7b}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 var(--sans);word-break:keep-all;overflow-wrap:break-word}
-p,li,td{text-wrap:pretty}
-.sheet{max-width:840px;margin:40px auto 56px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:44px 56px 40px}
-.meta{margin:0 0 10px;color:var(--sub);font-size:13px;line-height:1.55}
-.meta .wf{color:var(--ink);font-weight:500}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.68 var(--sans);word-break:keep-all;overflow-wrap:break-word}
+p,li,dd,td,h1,h2,.msub,.small{text-wrap:balance}
+b,strong,h1,h2{color:var(--ink)}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.sheet{max-width:840px;margin:40px auto 56px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:40px 56px 40px}
+.wf{margin:0;font-size:13px;line-height:1.55;color:var(--sub)}
+.wf span:first-child{color:var(--ink);font-weight:550}
+.wf span:not(:last-child)::after,.meta span:not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint);font-weight:400}
+.flow{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 10px}
+.flow li{border-top:2px solid var(--line);padding-top:6px;font-size:13px;line-height:1.45;color:var(--sub);min-width:0}
+.flow .no{display:block;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.flow .now{border-top-color:var(--ink);color:var(--ink)}
+.flow .now .nm{font-weight:600}
+.flow .now .no{color:var(--ink)}
+.flow .here{margin-left:6px;font-weight:600}
+h1{margin:18px 0 0;font-size:25px;line-height:1.32;font-weight:650;letter-spacing:-0.005em}
+.ask{margin:6px 0 0;font-size:16px;line-height:1.55;color:var(--ink)}
+.ask .lbl{margin-right:8px;color:var(--sub);font-size:13px;font-weight:500}
+.ask .q{font-weight:600}
+.meta{margin:8px 0 0;color:var(--sub);font-size:13px;line-height:1.55}
 .meta span{white-space:nowrap}
-.meta span:not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint)}
-h1{margin:0;font-size:25px;line-height:1.32;font-weight:650;letter-spacing:-0.005em;text-wrap:balance}
-.lead{margin-top:20px}
-.conclusion{margin:0;font-size:17px;line-height:1.62;font-weight:560}
-.decide{margin:20px 0 0;background:var(--panel);border-radius:6px;padding:18px 20px 16px}
-.decide h2{margin:0 0 4px;font-size:13px;font-weight:650;color:var(--sub)}
-.decide .q{margin:0 0 10px;font-size:15px;font-weight:600}
-.opts{list-style:none;margin:0;padding:0}
-.opts li{display:grid;grid-template-columns:5.2em 1fr;gap:10px;padding:4px 0}
-.opts .k{font-weight:600}
+h2{margin:0 0 12px;font-size:15px;font-weight:650;line-height:1.45}
+h2.kicker{margin:0 0 4px;font-size:13px;color:var(--sub)}
+.h2note{margin-left:8px;color:var(--sub);font-size:12.5px;font-weight:500}
+.legend{margin:-6px 0 8px;color:var(--sub);font-size:12.5px;line-height:1.5}
+.lead{margin-top:26px}
+.conclusion{margin:0;font-size:17px;line-height:1.62;font-weight:560;color:var(--ink)}
+.conclusion .s{display:block;text-wrap:balance}
+.decide{margin:20px 0 0;background:var(--panel);border-radius:6px;padding:16px 20px 14px}
+.opts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 18px;margin:6px 0 0}
+.opts dt{font-weight:600;color:var(--ink)}
+.opts dd{margin:0}
 .rec{margin:10px 0 0;font-size:14px}
-.rec b{font-weight:600}
-.cmds{margin:12px 0 0;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font:12px/1.6 var(--mono);color:var(--ink);overflow-x:auto;white-space:pre}
-section.part{border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
-h2{margin:0 0 12px;font-size:15px;font-weight:650}
+.rec b{margin-right:8px;font-weight:600}
+section.part{border-top:1px solid var(--line);margin-top:28px;padding-top:18px}
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.55}
 th{font-weight:600;color:var(--sub);font-size:12.5px;text-align:left;padding:0 12px 7px 0;border-bottom:1px solid var(--line2);white-space:nowrap}
-td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td.n{font-weight:560}
-td.b{color:var(--sub);font-weight:400}
+td{padding:8px 12px 8px 0;vertical-align:top}
+tr+tr td{border-top:1px solid var(--line)}
 .small{display:block;margin-top:2px;color:var(--sub);font-size:12.5px;line-height:1.5;font-weight:400}
-.mono{font-family:var(--mono);font-size:12px;word-break:break-all;overflow-wrap:anywhere}
 code{font-family:var(--mono);font-size:.86em;background:var(--panel);border-radius:3px;padding:0 2px}
-.small code,code.path{background:none;padding:0;border-radius:0}
-.small code{overflow-wrap:anywhere;word-break:break-all}
-ul.checklist li>span,ul.files li>*,.opts li>span{min-width:0}
-code.path{font-size:12px;word-break:break-all;overflow-wrap:anywhere}
-.st{white-space:nowrap;font-weight:600}
+.small code,.where code,code.path{background:none;padding:0;border-radius:0;overflow-wrap:anywhere;word-break:normal}
+code.path{font-size:12px}
+.st{white-space:nowrap;font-weight:600;color:var(--ink)}
 .st.fail{color:var(--fail)}
 .st.skip{color:var(--sub);font-weight:500}
 ul.plain,ol.plain{margin:0;padding-left:1.2em}
-ul.plain li,ol.plain li{padding:3px 0}
-ul.checklist{list-style:none;margin:0;padding:0}
-ul.checklist li{display:grid;grid-template-columns:1.5em 1fr;padding:7px 0;border-bottom:1px solid var(--line)}
-ul.checklist li:last-child{border-bottom:0}
-.box{font-size:15px;line-height:1.4;color:var(--sub)}
+ul.plain li,ol.plain li{padding:2px 0}
+ul.checks{list-style:none;margin:0;padding:0}
+ul.checks li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 8px;padding:8px 0}
+ul.checks li+li{border-top:1px solid var(--line)}
+.box{width:12px;height:12px;margin-top:6px;border:1.5px solid var(--line2);border-radius:2px}
+.it{margin:0;color:var(--ink)}
+.where{margin:1px 0 0;color:var(--sub);font-size:12.5px;line-height:1.5}
+.where .k{margin-right:6px}
+.basis{color:var(--sub);font-size:12.5px;white-space:nowrap;padding-top:2px}
+ul.metrics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px}
+ul.metrics.bars{grid-template-columns:minmax(0,1fr) 8.5rem auto}
+ul.metrics li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:8px 0}
+ul.metrics li+li{border-top:1px solid var(--line)}
+.mn{min-width:0;color:var(--ink)}
+.mn.wide{grid-column:1/3}
+.msub{display:block;font-size:12.5px;line-height:1.5;color:var(--sub)}
+.msub .mean{color:var(--muted)}
+.bar{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:4px;background:var(--bar)}
+.fig{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.fig .from{color:var(--sub);font-weight:400}
 ul.risks{list-style:none;margin:0;padding:0}
-ul.risks li{display:grid;grid-template-columns:3.4em 1fr;gap:8px;padding:5px 0}
-.lv{font-weight:600;white-space:nowrap}
+ul.risks li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;padding:4px 0}
+.lv{font-weight:600;white-space:nowrap;color:var(--ink)}
 .lv.high{color:var(--fail)}
 .lv.low{color:var(--sub);font-weight:500}
 ul.files{list-style:none;margin:0;padding:0}
-ul.files li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
-ul.files li:last-child{border-bottom:0}
+ul.files li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;padding:6px 0;align-items:baseline}
+ul.files li+li{border-top:1px solid var(--line)}
 ul.files .small{margin-top:0}
 .none{margin:0;color:var(--sub)}
-.h2note{margin-left:8px;color:var(--sub);font-size:12.5px;font-weight:500}
-footer{margin-top:28px;color:var(--faint);font-size:12px}
-@media (max-width:700px){
- body{font-size:15px}
- .sheet{margin:0;border:0;border-radius:0;padding:28px 16px 32px}
+section.cmds h2{font-size:13px;color:var(--sub);margin-bottom:4px}
+.cmds p{margin:0 0 8px;color:var(--sub);font-size:12.5px}
+.cmds pre{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:11.5px/1.7 var(--mono);color:var(--body);overflow-x:auto;white-space:pre}
+@media screen and (max-width:760px){
+ .sheet{margin:0;border:0;border-radius:0;padding:28px 24px 36px}
+}
+@media screen and (max-width:560px){
+ .sheet{padding:24px 16px 32px}
  h1{font-size:22px}
- .opts li{grid-template-columns:4.8em 1fr}
+ .ask{font-size:15px}
+ .ask .lbl{display:block}
+ .wf,.meta{display:flex;flex-wrap:wrap;gap:0 12px}
+ .wf span:not(:last-child)::after,.meta span:not(:last-child)::after{content:none}
+ .flow{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 6px}
+ .flow li{font-size:12px}
+ .opts{grid-template-columns:1fr;gap:0}
+ .opts dd{margin-bottom:6px}
+ ul.metrics,ul.metrics.bars{grid-template-columns:minmax(0,1fr) auto}
+ ul.metrics .barcell{grid-column:1/-1;order:3;margin-top:6px}
+ .mn.wide{grid-column:auto}
  ul.files li{grid-template-columns:1fr}
 }
 @media print{
- @page{size:A4;margin:15mm 15mm 17mm}
- body{background:#fff;font-size:10pt;line-height:1.6}
+ @page{size:A4;margin:14mm 15mm 16mm}
+ body{background:#fff;font-size:10pt;line-height:1.58}
  .sheet{max-width:none;margin:0;border:0;padding:0}
- h1{font-size:18pt}
+ h1{font-size:17pt}
  .conclusion{font-size:12pt}
+ .ask{font-size:11pt}
  table{font-size:9.5pt}
  th{font-size:8.5pt}
- .small,.mono,.cmds{font-size:8pt}
- .decide,code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .small,.where,.msub,.basis,.legend,.cmds p{font-size:8.5pt}
+ .cmds pre{font-size:7.5pt}
+ .lead{margin-top:18px}
+ .decide{margin-top:14px;padding:12px 16px 10px}
+ section.part{margin-top:20px;padding-top:14px}
+ h2{margin-bottom:8px}
+ ul.checks li,ul.metrics li{padding:6px 0}
+ .decide,.bar,.bar span,code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  tr,li,.decide{break-inside:avoid}
  h2{break-after:avoid}
  .wrap{overflow:visible}
+ a{text-decoration:none}
 }
 </style>
 </head>
 <body>
 <main class="sheet">
-<header>
-<div class="meta"><div class="wf"><span>AI 뉴스 발행</span><span>0917호</span></div><div class="info"><span>단계 2/4</span><span>기록 2026-09-17</span><span>작성 2026-11-23</span><span>담당 curator 에이전트, 메인 세션</span></div></div>
+<header class="head">
+<p class="wf"><span>AI 뉴스 발행</span><span>0917호</span></p>
+<ol class="flow" style="--n:4" aria-label="AI 뉴스 발행의 게이트 4곳"><li><span class="no">1</span><span class="nm">수집과 검증</span></li><li class="now" aria-current="step"><span class="no">2<span class="here">지금</span></span><span class="nm">선별</span></li><li><span class="no">3</span><span class="nm">작성과 발행 전 확인</span></li><li><span class="no">4</span><span class="nm">발행 뒤 확인</span></li></ol>
 <h1>선별</h1>
+<p class="ask"><span class="lbl">이 게이트에서 정하는 것</span><span class="q">이 라인업으로 작성 단계를 시작할지</span></p>
+<p class="meta"><span>기록 2026-09-17</span><span>작성 2026-11-23</span><span>담당 curator 에이전트, 메인 세션</span></p>
 </header>
-<section class="lead" aria-label="결론">
-<p class="conclusion">수집 99건, 검증을 통과한 주제 82개에서 3건 선정. 1번 꼭지는 사용자 지시에 따라 고용 규모 실측 보도로 교체.</p>
-<div class="decide">
-<h2>사람이 정할 것</h2>
-<p class="q">이 라인업으로 작성 단계를 시작할지</p>
-<ul class="opts">
-<li><span class="k">승인</span><span>writer 가 05_draft.md 작성</span></li>
-<li><span class="k">수정 요청</span><span>후보 보드의 id 로 꼭지를 바꿔 다시 선정</span></li>
-<li><span class="k">중단</span><span>이번 호를 내지 않음</span></li>
-</ul>
-<pre class="cmds">! python3 ~/.claude/skills/review-gates/scripts/gate.py approve select --note &quot;확인한 내용&quot;
-! python3 ~/.claude/skills/review-gates/scripts/gate.py revise select --note &quot;고칠 것&quot;
-! python3 ~/.claude/skills/review-gates/scripts/gate.py stop select --note &quot;멈추는 이유&quot;</pre>
-</div></section>
-<section class="part"><h2>결과 수치</h2>
-<div class="wrap"><table><thead><tr><th>항목</th><th class="n">값</th><th class="n">기준</th><th>기준의 뜻</th><th class="n">차이</th></tr></thead><tbody>
-<tr><td>수집한 후보<span class="small">소스군 6개. 기간(09-04 ~ 09-17) 밖 4건 포함</span></td><td class="n">99건</td><td class="n b">161건</td><td>직전 호(0908호)</td><td class="n b">−62건</td></tr>
-<tr><td>검증을 통과한 주제<span class="small">같은 사건으로 합친 3개, 출처가 1개뿐인 2개는 통과하지 않음</span></td><td class="n">82개</td><td class="n b">87개</td><td>검증 대상(기간 안의 주제)</td><td class="n b">−5개</td></tr>
-<tr><td>확인한 수치 주장<span class="small">나머지 42개는 확인하지 못함</span></td><td class="n">265개</td><td class="n b">307개</td><td>검증에서 대조한 수치 주장</td><td class="n b">−42개</td></tr>
-<tr><td>선정 꼭지</td><td class="n">3건</td><td class="n b">3건</td><td>기본 꼭지 수(심층 3건)</td><td class="n b">같음</td></tr>
-<tr><td>1차 출처가 있는 선정 꼭지</td><td class="n">3건</td><td class="n b">3건</td><td>선정 꼭지</td><td class="n b">같음</td></tr>
-<tr><td>선정 꼭지의 분야<span class="small">연구·사회 2건, 사례·스타트업 1건, 도구·핸즈온 0건</span></td><td class="n">2개</td><td class="n b">1개</td><td>1번 꼭지 교체 전(연구·사회 3건)</td><td class="n b">+1개</td></tr>
-</tbody></table></div>
+<section class="lead" aria-labelledby="h-lead"><h2 id="h-lead" class="kicker">결론</h2>
+<p class="conclusion"><span class="s">수집 99건, 검증을 통과한 주제 82개에서 3건 선정.</span> <span class="s">1번 꼭지는 사용자 지시에 따라 고용 규모 실측 보도로 교체.</span></p></section>
+<section class="decide" aria-labelledby="h-decide"><h2 id="h-decide" class="kicker">사람이 정할 것</h2>
+<dl class="opts">
+<dt>승인하면</dt><dd>writer 가 05_draft.md 작성</dd>
+<dt>수정 요청하면</dt><dd>후보 보드의 id 로 꼭지를 바꿔 다시 선정</dd>
+<dt>중단하면</dt><dd>이번 호를 내지 않음</dd>
+</dl>
 </section>
-<section class="part"><h2>바뀐 것</h2>
-<ul class="plain"><li>사용자 지시로 1번 꼭지 교체. 1차 선정 꼭지는 발언과 정치 반응뿐이었음. 새 1번은 공개 자료로 고용 규모를 실측한 보도</li><li>내린 꼭지는 배경 항목으로 옮김. 2번과 3번 꼭지는 순서와 관점 그대로</li><li>사용자 지시로 3건 모두 저자 신뢰도, 데이터 기간, 이해 상충 확인. 작성 지시에 공개 조건 추가(표본과 지역 한정, 관찰 기간, 자사 발표 여부)</li><li>과거 호 12개와 대조해 헤드라인 후보 11건 제외(같은 사건 4건 포함)</li></ul>
-</section>
-<section class="part"><h2>자동 검사 결과 <span class="h2note">통과 4 · 실패 0 · 건너뜀 1</span></h2>
-<div class="wrap"><table><thead><tr><th>검사</th><th>결과</th><th>내용</th></tr></thead><tbody>
-<tr><td>기간 필터(window_filter.py)</td><td><span class="st pass">✓ 통과</span></td><td>기간 밖 4건 분리, 기간 안 95건. 날짜만 보는 코드(모델을 쓰지 않음)<span class="small"><code>output/0917/02_windowed.json</code></span></td></tr>
-<tr><td>중복 제거(dedup.py)</td><td><span class="st pass">✓ 통과</span></td><td>주소가 같은 8쌍을 합쳐 주제 91개<span class="small"><code>output/0917/02_clusters.json</code></span></td></tr>
-<tr><td>검증 에이전트(verifier, 3개로 나눠 실행)</td><td><span class="st pass">✓ 통과</span></td><td>87개 가운데 통과 82개. 출처가 1개뿐인 주제 2개, 같은 사건 병합 3개, 재수집 요청 0건<span class="small"><code>output/0917/03_verified.json</code>, <code>verify_shards.json</code></span></td></tr>
-<tr><td>과거 호 대조(knowledge.py match)</td><td><span class="st pass">✓ 통과</span></td><td>후보 84개를 과거 호 항목 530건과 대조. 같은 사건 34개, 관련 43개, 새 주제 7개<span class="small"><code>output/0917/07_prior_coverage.json</code></span></td></tr>
-<tr><td>내용 다양성 검사(knowledge.py diversity)</td><td><span class="st skip">○ 건너뜀</span></td><td>결과 파일이 없어 curator 가 꼭지 3건의 주제를 직접 비교해 대신함<span class="small"><code>output/0917/report.json</code> 의 notes</span></td></tr>
-</tbody></table></div>
-</section>
-<section class="part"><h2>사람이 확인할 것</h2><ul class="checklist">
-<li><span class="box">☐</span><span>라인업 3건과 예비 후보, 바꿀 꼭지(후보 보드의 id 로 지정)<span class="small">근거 위치: <code>output/0917/04_selected/candidates_board.md</code>, <code>lineup.json</code></span></span></li>
-<li><span class="box">☐</span><span>이번 호의 테마와 꼭지 수<span class="small">근거 위치: <code>output/0917/04_selected/rationale.md</code></span></span></li>
-<li><span class="box">☐</span><span>선정한 자료의 저자 신뢰도, 데이터 기간, 이해 상충<span class="small">근거 위치: <code>output/0917/03_verified.json</code> 의 author_check, <code>lineup.json</code> 의 warnings</span></span></li>
-<li><span class="box">☐</span><span>과거 호와 같은 사건으로 나온 꼭지와 직전 호와 테마가 가까운 꼭지<span class="small">근거 위치: <code>output/0917/07_prior_coverage.json</code>, <code>report.json</code> 의 notes</span></span></li>
-<li><span class="box">☐</span><span>주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것<span class="small">근거 위치: <code>output/0917/04_selected/lineup.json</code> 의 <code>dedup_residual_duplicate</code> 경고</span></span></li>
+<section class="part" aria-labelledby="h-human"><h2 id="h-human">사람이 확인할 것</h2>
+<p class="legend">새로: 새로 넣은 확인 · 이번: 이번 실행에서 더한 확인</p>
+<ul class="checks">
+<li><span class="box" aria-hidden="true"></span><div><p class="it">라인업 3건과 예비 후보, 바꿀 꼭지⁠(후보 보드의 id 로 지정)</p><p class="where"><span class="k">볼 곳</span><code>output/<wbr>0917/<wbr>04_selected/<wbr>candidates_board.md</code>, <code>lineup.json</code></p></div><span class="basis">새로</span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">이번 호의 테마와 꼭지 수</p><p class="where"><span class="k">볼 곳</span><code>output/<wbr>0917/<wbr>04_selected/<wbr>rationale.md</code></p></div><span class="basis">새로</span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">선정한 자료의 저자 신뢰도, 데이터 기간, 이해 상충</p><p class="where"><span class="k">볼 곳</span><code>output/<wbr>0917/<wbr>03_verified.json</code> 의 author_check, <code>lineup.json</code> 의 warnings</p></div><span class="basis">새로</span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">과거 호와 같은 사건으로 나온 꼭지와 직전 호와 테마가 가까운 꼭지</p><p class="where"><span class="k">볼 곳</span><code>output/<wbr>0917/<wbr>07_prior_coverage.json</code>, <code>report.json</code> 의 notes</p></div><span class="basis">새로</span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것</p><p class="where"><span class="k">볼 곳</span><code>output/<wbr>0917/<wbr>04_selected/<wbr>lineup.json</code> 의 <code>dedup_residual_duplicate</code> 경고</p></div><span class="basis">이번</span></li>
 </ul></section>
-<section class="part"><h2>위험과 남은 문제</h2>
+<section class="part" aria-labelledby="h-metrics"><h2 id="h-metrics">결과 수치</h2>
+<ul class="metrics bars">
+<li><span class="mn wide">수집한 후보<span class="msub"><span class="mean">직전 호⁠(0908호)⁠와 비교</span> · 소스군 6개. 기간⁠(09-04 ~ 09-17) 밖 4건 포함</span></span><span class="fig"><span class="from">161건 →</span> 99건</span></li>
+<li><span class="mn">검증을 통과한 주제<span class="msub"><span class="mean">검증 대상⁠(기간 안의 주제)⁠의 94%</span> · 같은 사건으로 합친 3개, 출처가 1개뿐인 2개는 통과하지 않음</span></span><span class="barcell" role="img" aria-label="검증 대상(기간 안의 주제)의 94%"><span class="bar"><span style="width:94.3%"></span></span></span><span class="fig">82 / 87개</span></li>
+<li><span class="mn">확인한 수치 주장<span class="msub"><span class="mean">검증에서 대조한 수치 주장의 86%</span> · 나머지 42개는 확인하지 못함</span></span><span class="barcell" role="img" aria-label="검증에서 대조한 수치 주장의 86%"><span class="bar"><span style="width:86.3%"></span></span></span><span class="fig">265 / 307개</span></li>
+<li><span class="mn wide">선정 꼭지<span class="msub"><span class="mean">기본 꼭지 수⁠(심층) 3건</span></span></span><span class="fig">3건</span></li>
+<li><span class="mn">1차 출처가 있는 선정 꼭지<span class="msub"><span class="mean">선정 꼭지의 100%</span></span></span><span class="barcell" role="img" aria-label="선정 꼭지의 100%"><span class="bar"><span style="width:100.0%"></span></span></span><span class="fig">3 / 3건</span></li>
+<li><span class="mn wide">선정 꼭지의 분야<span class="msub"><span class="mean">1번 꼭지 교체 전⁠(연구·사회 3건)⁠과 비교</span> · 연구·사회 2건, 사례·스타트업 1건, 도구·핸즈온 0건</span></span><span class="fig"><span class="from">1개 →</span> 2개</span></li>
+</ul>
+</section>
+<section class="part" aria-labelledby="h-changes"><h2 id="h-changes">바뀐 것</h2>
+<ul class="plain"><li>사용자 지시로 1번 꼭지 교체. 1차 선정 꼭지는 발언과 정치 반응뿐이었음. 새 1번은 공개 자료로 고용 규모를 실측한 보도</li><li>내린 꼭지는 배경 항목으로 옮김. 2번과 3번 꼭지는 순서와 관점 그대로</li><li>사용자 지시로 3건 모두 저자 신뢰도, 데이터 기간, 이해 상충 확인. 작성 지시에 공개 조건 추가⁠(표본과 지역 한정, 관찰 기간, 자사 발표 여부)</li><li>과거 호 12개와 대조해 헤드라인 후보 11건 제외⁠(같은 사건 4건 포함)</li></ul>
+</section>
+<section class="part" aria-labelledby="h-auto"><h2 id="h-auto">자동 검사 결과<span class="h2note">통과 4 · 실패 0 · 건너뜀 1</span></h2>
+<div class="wrap"><table><thead><tr><th>결과</th><th>검사</th><th>내용</th></tr></thead><tbody>
+<tr><td><span class="st pass">✓ 통과</span></td><td>기간 필터⁠(window_filter.py)</td><td>기간 밖 4건 분리, 기간 안 95건. 날짜만 보는 코드⁠(모델을 쓰지 않음)<span class="small"><code>output/<wbr>0917/<wbr>02_windowed.json</code></span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>중복 제거⁠(dedup.py)</td><td>주소가 같은 8쌍을 합쳐 주제 91개<span class="small"><code>output/<wbr>0917/<wbr>02_clusters.json</code></span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>검증 에이전트⁠(verifier, 3개로 나눠 실행)</td><td>87개 가운데 통과 82개. 출처가 1개뿐인 주제 2개, 같은 사건 병합 3개, 재수집 요청 0건<span class="small"><code>output/<wbr>0917/<wbr>03_verified.json</code>, <code>verify_shards.json</code></span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>과거 호 대조⁠(knowledge.py match)</td><td>후보 84개를 과거 호 항목 530건과 대조. 같은 사건 34개, 관련 43개, 새 주제 7개<span class="small"><code>output/<wbr>0917/<wbr>07_prior_coverage.json</code></span></td></tr>
+<tr><td><span class="st skip">○ 건너뜀</span></td><td>내용 다양성 검사⁠(knowledge.py diversity)</td><td>결과 파일이 없어 curator 가 꼭지 3건의 주제를 직접 비교해 대신함<span class="small"><code>output/<wbr>0917/<wbr>report.json</code> 의 notes</span></td></tr>
+</tbody></table></div>
+</section>
+<section class="part" aria-labelledby="h-risks"><h2 id="h-risks">위험과 남은 문제</h2>
 <ul class="risks">
-<li><span class="lv mid">보통</span><span>선정 3건에 논문(arXiv) 0건, 도구·핸즈온 0건. 논문 0건은 0908호에 이어 2호 연속</span></li>
-<li><span class="lv mid">보통</span><span>2번 꼭지가 과거 호 대조에서 같은 사건으로 나왔지만 같은 사건으로 나온 과거 항목은 주제가 다름. curator 는 유사도 오탐으로 보고 선정을 유지</span></li>
+<li><span class="lv mid">보통</span><span>선정 3건에 논문⁠(arXiv) 0건, 도구·핸즈온 0건. 논문 0건은 0908호에 이어 2호 연속</span></li>
+<li><span class="lv mid">보통</span><span>2번 꼭지가 과거 호 대조에서 같은 사건으로 나왔지만 같은 사건으로 나온 과거 항목은 주제가 다름. curator 는 유사도 오탐으로 보고 선정을 유지</span></li>
 <li><span class="lv low">낮음</span><span>3번 꼭지는 직전 0908호 2번 꼭지와 테마가 가까움. 사건, 주체, 관점은 다름</span></li>
 </ul>
 </section>
-<section class="part"><h2>다음 단계</h2>
-<ol class="plain"><li>승인하면 writer 가 <code>05_draft.md</code> 작성. 꼭지마다 작성 지시의 공개 조건 반영</li><li>꼭지를 바꾸려면 후보 보드의 id 로 수정 요청. 교체는 <code>decisions.json</code> 의 force_include, force_exclude 로 반영</li></ol>
+<section class="part" aria-labelledby="h-next"><h2 id="h-next">다음 단계</h2>
+<ol class="plain"><li>승인하면 writer 가 <code>05_draft.md</code> 작성. 꼭지마다 작성 지시의 공개 조건 반영</li><li>꼭지를 바꾸려면 후보 보드의 id 로 수정 요청. 교체는 <code>decisions.json</code> 의 force_include, force_exclude 로 반영</li></ol>
 </section>
-<section class="part"><h2>근거 파일</h2><ul class="files">
-<li><code class="path">output/0917/01_raw/</code><span class="small">소스군 6개의 수집 기록 99줄</span></li>
-<li><code class="path">output/0917/02_windowed.json</code><span class="small">기간 안 95건, 기간 밖 4건</span></li>
-<li><code class="path">output/0917/02_clusters.json</code><span class="small">주제 91개(주소가 같은 8쌍 합침)</span></li>
-<li><code class="path">output/0917/verify_shards.json</code><span class="small">검증 대상 87개(29개씩 3개)</span></li>
-<li><code class="path">output/0917/03_verified.json</code><span class="small">통과 82개, 출처가 1개뿐인 주제 2개, 병합 3개, 수치 주장 307개(확인 265개)</span></li>
-<li><code class="path">output/0917/07_prior_coverage.json</code><span class="small">과거 호 대조 84개</span></li>
-<li><code class="path">output/0917/04_selected/lineup.json</code><span class="small">선정 3건, 분야 구성, 경고, 1번 꼭지 교체 메모</span></li>
-<li><code class="path">output/0917/04_selected/rationale.md</code><span class="small">선정 이유와 공개 조건(9번)</span></li>
-<li><code class="path">output/0917/report.json</code><span class="small">단계별 건수와 메모</span></li>
-<li><code class="path">output/0908/report.json</code><span class="small">직전 호 수집 161건</span></li>
+<section class="part" aria-labelledby="h-files"><h2 id="h-files">근거 파일</h2><ul class="files">
+<li><code class="path">output/<wbr>0917/<wbr>01_raw/<wbr></code><span class="small">소스군 6개의 수집 기록 99줄</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>02_windowed.json</code><span class="small">기간 안 95건, 기간 밖 4건</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>02_clusters.json</code><span class="small">주제 91개⁠(주소가 같은 8쌍 합침)</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>verify_shards.json</code><span class="small">검증 대상 87개⁠(29개씩 3개)</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>03_verified.json</code><span class="small">통과 82개, 출처가 1개뿐인 주제 2개, 병합 3개, 수치 주장 307개⁠(확인 265개)</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>07_prior_coverage.json</code><span class="small">과거 호 대조 84개</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>04_selected/<wbr>lineup.json</code><span class="small">선정 3건, 분야 구성, 경고, 1번 꼭지 교체 메모</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>04_selected/<wbr>rationale.md</code><span class="small">선정 이유와 공개 조건⁠(9번)</span></li>
+<li><code class="path">output/<wbr>0917/<wbr>report.json</code><span class="small">단계별 건수와 메모</span></li>
+<li><code class="path">output/<wbr>0908/<wbr>report.json</code><span class="small">직전 호 수집 161건</span></li>
 </ul></section>
+<section class="part cmds" aria-labelledby="h-cmds"><h2 id="h-cmds">결정을 기록하는 명령</h2>
+<p>사람이 Claude Code 입력 창에서 직접 실행. 에이전트는 실행하지 않음</p>
+<pre>! python3 ~/.claude/skills/review-gates/scripts/gate.py approve select --note &quot;확인한 내용&quot;
+! python3 ~/.claude/skills/review-gates/scripts/gate.py revise select --note &quot;고칠 것&quot;
+! python3 ~/.claude/skills/review-gates/scripts/gate.py stop select --note &quot;멈추는 이유&quot;</pre></section>
 </main>
 </body></html>

@@ -1,33 +1,48 @@
 # 선별
 
-AI 뉴스 발행 · 0917호 · 단계 2/4 · 기록 2026-09-17 · 담당 curator 에이전트, 메인 세션
+AI 뉴스 발행 · 0917호
 
-**결론** 수집 99건, 검증을 통과한 주제 82개에서 3건 선정. 1번 꼭지는 사용자 지시에 따라 고용 규모 실측 보도로 교체.
+게이트: 1 수집과 검증 · **2 선별(지금)** · 3 작성과 발행 전 확인 · 4 발행 뒤 확인
+
+이 게이트에서 정하는 것: **이 라인업으로 작성 단계를 시작할지**
+
+기록 2026-09-17 · 작성 2026-11-23 · 담당 curator 에이전트, 메인 세션
+
+## 결론
+
+수집 99건, 검증을 통과한 주제 82개에서 3건 선정. 1번 꼭지는 사용자 지시에 따라 고용 규모 실측 보도로 교체.
 
 ## 사람이 정할 것
 
-이 라인업으로 작성 단계를 시작할지
+- 승인하면: writer 가 05_draft.md 작성
+- 수정 요청하면: 후보 보드의 id 로 꼭지를 바꿔 다시 선정
+- 중단하면: 이번 호를 내지 않음
 
-- 승인: writer 가 05_draft.md 작성
-- 수정 요청: 후보 보드의 id 로 꼭지를 바꿔 다시 선정
-- 중단: 이번 호를 내지 않음
+## 사람이 확인할 것
 
-```
-! python3 ~/.claude/skills/review-gates/scripts/gate.py approve select --note "확인한 내용"
-! python3 ~/.claude/skills/review-gates/scripts/gate.py revise select --note "고칠 것"
-! python3 ~/.claude/skills/review-gates/scripts/gate.py stop select --note "멈추는 이유"
-```
+새로: 새로 넣은 확인 · 이번: 이번 실행에서 더한 확인
+
+- [ ] 라인업 3건과 예비 후보, 바꿀 꼭지(후보 보드의 id 로 지정) · 새로
+  - 볼 곳: output/0917/04_selected/candidates_board.md, lineup.json
+- [ ] 이번 호의 테마와 꼭지 수 · 새로
+  - 볼 곳: output/0917/04_selected/rationale.md
+- [ ] 선정한 자료의 저자 신뢰도, 데이터 기간, 이해 상충 · 새로
+  - 볼 곳: output/0917/03_verified.json 의 author_check, lineup.json 의 warnings
+- [ ] 과거 호와 같은 사건으로 나온 꼭지와 직전 호와 테마가 가까운 꼭지 · 새로
+  - 볼 곳: output/0917/07_prior_coverage.json, report.json 의 notes
+- [ ] 주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것 · 이번
+  - 볼 곳: `output/0917/04_selected/lineup.json` 의 `dedup_residual_duplicate` 경고
 
 ## 결과 수치
 
-| 항목 | 값 | 기준 | 기준의 뜻 | 차이 |
-|---|---:|---:|---|---:|
-| 수집한 후보 | 99건 | 161건 | 직전 호(0908호) | −62건 |
-| 검증을 통과한 주제 | 82개 | 87개 | 검증 대상(기간 안의 주제) | −5개 |
-| 확인한 수치 주장 | 265개 | 307개 | 검증에서 대조한 수치 주장 | −42개 |
-| 선정 꼭지 | 3건 | 3건 | 기본 꼭지 수(심층 3건) | 같음 |
-| 1차 출처가 있는 선정 꼭지 | 3건 | 3건 | 선정 꼭지 | 같음 |
-| 선정 꼭지의 분야 | 2개 | 1개 | 1번 꼭지 교체 전(연구·사회 3건) | +1개 |
+| 항목 | 값 | 뜻 |
+|---|---:|---|
+| 수집한 후보 | 161건 → 99건 | 직전 호(0908호)와 비교 · 소스군 6개. 기간(09-04 ~ 09-17) 밖 4건 포함 |
+| 검증을 통과한 주제 | 82 / 87개 | 검증 대상(기간 안의 주제)의 94% · 같은 사건으로 합친 3개, 출처가 1개뿐인 2개는 통과하지 않음 |
+| 확인한 수치 주장 | 265 / 307개 | 검증에서 대조한 수치 주장의 86% · 나머지 42개는 확인하지 못함 |
+| 선정 꼭지 | 3건 | 기본 꼭지 수(심층) 3건 |
+| 1차 출처가 있는 선정 꼭지 | 3 / 3건 | 선정 꼭지의 100% |
+| 선정 꼭지의 분야 | 1개 → 2개 | 1번 꼭지 교체 전(연구·사회 3건)과 비교 · 연구·사회 2건, 사례·스타트업 1건, 도구·핸즈온 0건 |
 
 ## 바뀐 것
 
@@ -43,14 +58,6 @@ AI 뉴스 발행 · 0917호 · 단계 2/4 · 기록 2026-09-17 · 담당 curator
 - ✓ 통과 · 검증 에이전트(verifier, 3개로 나눠 실행) · 87개 가운데 통과 82개. 출처가 1개뿐인 주제 2개, 같은 사건 병합 3개, 재수집 요청 0건
 - ✓ 통과 · 과거 호 대조(knowledge.py match) · 후보 84개를 과거 호 항목 530건과 대조. 같은 사건 34개, 관련 43개, 새 주제 7개
 - ○ 건너뜀 · 내용 다양성 검사(knowledge.py diversity) · 결과 파일이 없어 curator 가 꼭지 3건의 주제를 직접 비교해 대신함
-
-## 사람이 확인할 것
-
-- [ ] 라인업 3건과 예비 후보, 바꿀 꼭지(후보 보드의 id 로 지정) (근거 위치: output/0917/04_selected/candidates_board.md, lineup.json)
-- [ ] 이번 호의 테마와 꼭지 수 (근거 위치: output/0917/04_selected/rationale.md)
-- [ ] 선정한 자료의 저자 신뢰도, 데이터 기간, 이해 상충 (근거 위치: output/0917/03_verified.json 의 author_check, lineup.json 의 warnings)
-- [ ] 과거 호와 같은 사건으로 나온 꼭지와 직전 호와 테마가 가까운 꼭지 (근거 위치: output/0917/07_prior_coverage.json, report.json 의 notes)
-- [ ] 주소가 같은 조사 보고서 2건이 검증 결과에 함께 남은 것 (근거 위치: `output/0917/04_selected/lineup.json` 의 `dedup_residual_duplicate` 경고)
 
 ## 위험과 남은 문제
 
@@ -75,3 +82,13 @@ AI 뉴스 발행 · 0917호 · 단계 2/4 · 기록 2026-09-17 · 담당 curator
 - `output/0917/04_selected/rationale.md` · 선정 이유와 공개 조건(9번)
 - `output/0917/report.json` · 단계별 건수와 메모
 - `output/0908/report.json` · 직전 호 수집 161건
+
+## 결정을 기록하는 명령
+
+사람이 Claude Code 입력 창에서 직접 실행. 에이전트는 실행하지 않음
+
+```
+! python3 ~/.claude/skills/review-gates/scripts/gate.py approve select --note "확인한 내용"
+! python3 ~/.claude/skills/review-gates/scripts/gate.py revise select --note "고칠 것"
+! python3 ~/.claude/skills/review-gates/scripts/gate.py stop select --note "멈추는 이유"
+```

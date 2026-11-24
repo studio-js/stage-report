@@ -6,158 +6,207 @@
 <meta name="style" content="gaejo">
 <title>문체 방식 비교 3라운드 · 교안 문체 검수 스킬(house-tone) 방식 전환</title>
 <style>
-:root{--bg:#f7f6f3;--paper:#fff;--ink:#1a1918;--sub:#6f6b64;--faint:#8f8a81;--line:#e4e1da;--line2:#d3cec4;
---panel:#f7f6f3;--fail:#9a3b2a;--warn:#865a17;
---sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
---mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+:root{--bg:#f7f6f3;--paper:#fff;--ink:#1a1918;--body:#3a3835;--muted:#58554f;--sub:#6f6b64;--faint:#8f8a81;
+--line:#e4e1da;--line2:#d3cec4;--panel:#f7f6f3;--track:#e7e4de;--bar:#a29d95;--fail:#9a3326;
+--sans:"Pretendard","Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:light dark}
+@media screen and (prefers-color-scheme:dark){:root{--bg:#131211;--paper:#1c1b19;--ink:#f0ede8;--body:#d6d2ca;
+--muted:#b3aea5;--sub:#9a958c;--faint:#7f7a72;--line:#34322e;--line2:#4a4741;--panel:#262421;--track:#2c2a27;
+--bar:#7f7a72;--fail:#f08a7b}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 var(--sans);word-break:keep-all;overflow-wrap:break-word}
-p,li,td{text-wrap:pretty}
-.sheet{max-width:840px;margin:40px auto 56px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:44px 56px 40px}
-.meta{margin:0 0 10px;color:var(--sub);font-size:13px;line-height:1.55}
-.meta .wf{color:var(--ink);font-weight:500}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.68 var(--sans);word-break:keep-all;overflow-wrap:break-word}
+p,li,dd,td,h1,h2,.msub,.small{text-wrap:balance}
+b,strong,h1,h2{color:var(--ink)}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.sheet{max-width:840px;margin:40px auto 56px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:40px 56px 40px}
+.wf{margin:0;font-size:13px;line-height:1.55;color:var(--sub)}
+.wf span:first-child{color:var(--ink);font-weight:550}
+.wf span:not(:last-child)::after,.meta span:not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint);font-weight:400}
+.flow{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 10px}
+.flow li{border-top:2px solid var(--line);padding-top:6px;font-size:13px;line-height:1.45;color:var(--sub);min-width:0}
+.flow .no{display:block;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.flow .now{border-top-color:var(--ink);color:var(--ink)}
+.flow .now .nm{font-weight:600}
+.flow .now .no{color:var(--ink)}
+.flow .here{margin-left:6px;font-weight:600}
+h1{margin:18px 0 0;font-size:25px;line-height:1.32;font-weight:650;letter-spacing:-0.005em}
+.ask{margin:6px 0 0;font-size:16px;line-height:1.55;color:var(--ink)}
+.ask .lbl{margin-right:8px;color:var(--sub);font-size:13px;font-weight:500}
+.ask .q{font-weight:600}
+.meta{margin:8px 0 0;color:var(--sub);font-size:13px;line-height:1.55}
 .meta span{white-space:nowrap}
-.meta span:not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint)}
-h1{margin:0;font-size:25px;line-height:1.32;font-weight:650;letter-spacing:-0.005em;text-wrap:balance}
-.lead{margin-top:20px}
-.conclusion{margin:0;font-size:17px;line-height:1.62;font-weight:560}
-.decide{margin:20px 0 0;background:var(--panel);border-radius:6px;padding:18px 20px 16px}
-.decide h2{margin:0 0 4px;font-size:13px;font-weight:650;color:var(--sub)}
-.decide .q{margin:0 0 10px;font-size:15px;font-weight:600}
-.opts{list-style:none;margin:0;padding:0}
-.opts li{display:grid;grid-template-columns:5.2em 1fr;gap:10px;padding:4px 0}
-.opts .k{font-weight:600}
+h2{margin:0 0 12px;font-size:15px;font-weight:650;line-height:1.45}
+h2.kicker{margin:0 0 4px;font-size:13px;color:var(--sub)}
+.h2note{margin-left:8px;color:var(--sub);font-size:12.5px;font-weight:500}
+.legend{margin:-6px 0 8px;color:var(--sub);font-size:12.5px;line-height:1.5}
+.lead{margin-top:26px}
+.conclusion{margin:0;font-size:17px;line-height:1.62;font-weight:560;color:var(--ink)}
+.conclusion .s{display:block;text-wrap:balance}
+.decide{margin:20px 0 0;background:var(--panel);border-radius:6px;padding:16px 20px 14px}
+.opts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 18px;margin:6px 0 0}
+.opts dt{font-weight:600;color:var(--ink)}
+.opts dd{margin:0}
 .rec{margin:10px 0 0;font-size:14px}
-.rec b{font-weight:600}
-.cmds{margin:12px 0 0;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font:12px/1.6 var(--mono);color:var(--ink);overflow-x:auto;white-space:pre}
-section.part{border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
-h2{margin:0 0 12px;font-size:15px;font-weight:650}
+.rec b{margin-right:8px;font-weight:600}
+section.part{border-top:1px solid var(--line);margin-top:28px;padding-top:18px}
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.55}
 th{font-weight:600;color:var(--sub);font-size:12.5px;text-align:left;padding:0 12px 7px 0;border-bottom:1px solid var(--line2);white-space:nowrap}
-td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td.n{font-weight:560}
-td.b{color:var(--sub);font-weight:400}
+td{padding:8px 12px 8px 0;vertical-align:top}
+tr+tr td{border-top:1px solid var(--line)}
 .small{display:block;margin-top:2px;color:var(--sub);font-size:12.5px;line-height:1.5;font-weight:400}
-.mono{font-family:var(--mono);font-size:12px;word-break:break-all;overflow-wrap:anywhere}
 code{font-family:var(--mono);font-size:.86em;background:var(--panel);border-radius:3px;padding:0 2px}
-.small code,code.path{background:none;padding:0;border-radius:0}
-.small code{overflow-wrap:anywhere;word-break:break-all}
-ul.checklist li>span,ul.files li>*,.opts li>span{min-width:0}
-code.path{font-size:12px;word-break:break-all;overflow-wrap:anywhere}
-.st{white-space:nowrap;font-weight:600}
+.small code,.where code,code.path{background:none;padding:0;border-radius:0;overflow-wrap:anywhere;word-break:normal}
+code.path{font-size:12px}
+.st{white-space:nowrap;font-weight:600;color:var(--ink)}
 .st.fail{color:var(--fail)}
 .st.skip{color:var(--sub);font-weight:500}
 ul.plain,ol.plain{margin:0;padding-left:1.2em}
-ul.plain li,ol.plain li{padding:3px 0}
-ul.checklist{list-style:none;margin:0;padding:0}
-ul.checklist li{display:grid;grid-template-columns:1.5em 1fr;padding:7px 0;border-bottom:1px solid var(--line)}
-ul.checklist li:last-child{border-bottom:0}
-.box{font-size:15px;line-height:1.4;color:var(--sub)}
+ul.plain li,ol.plain li{padding:2px 0}
+ul.checks{list-style:none;margin:0;padding:0}
+ul.checks li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 8px;padding:8px 0}
+ul.checks li+li{border-top:1px solid var(--line)}
+.box{width:12px;height:12px;margin-top:6px;border:1.5px solid var(--line2);border-radius:2px}
+.it{margin:0;color:var(--ink)}
+.where{margin:1px 0 0;color:var(--sub);font-size:12.5px;line-height:1.5}
+.where .k{margin-right:6px}
+.basis{color:var(--sub);font-size:12.5px;white-space:nowrap;padding-top:2px}
+ul.metrics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px}
+ul.metrics.bars{grid-template-columns:minmax(0,1fr) 8.5rem auto}
+ul.metrics li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:8px 0}
+ul.metrics li+li{border-top:1px solid var(--line)}
+.mn{min-width:0;color:var(--ink)}
+.mn.wide{grid-column:1/3}
+.msub{display:block;font-size:12.5px;line-height:1.5;color:var(--sub)}
+.msub .mean{color:var(--muted)}
+.bar{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:4px;background:var(--bar)}
+.fig{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.fig .from{color:var(--sub);font-weight:400}
 ul.risks{list-style:none;margin:0;padding:0}
-ul.risks li{display:grid;grid-template-columns:3.4em 1fr;gap:8px;padding:5px 0}
-.lv{font-weight:600;white-space:nowrap}
+ul.risks li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;padding:4px 0}
+.lv{font-weight:600;white-space:nowrap;color:var(--ink)}
 .lv.high{color:var(--fail)}
 .lv.low{color:var(--sub);font-weight:500}
 ul.files{list-style:none;margin:0;padding:0}
-ul.files li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
-ul.files li:last-child{border-bottom:0}
+ul.files li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;padding:6px 0;align-items:baseline}
+ul.files li+li{border-top:1px solid var(--line)}
 ul.files .small{margin-top:0}
 .none{margin:0;color:var(--sub)}
-.h2note{margin-left:8px;color:var(--sub);font-size:12.5px;font-weight:500}
-footer{margin-top:28px;color:var(--faint);font-size:12px}
-@media (max-width:700px){
- body{font-size:15px}
- .sheet{margin:0;border:0;border-radius:0;padding:28px 16px 32px}
+section.cmds h2{font-size:13px;color:var(--sub);margin-bottom:4px}
+.cmds p{margin:0 0 8px;color:var(--sub);font-size:12.5px}
+.cmds pre{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:11.5px/1.7 var(--mono);color:var(--body);overflow-x:auto;white-space:pre}
+@media screen and (max-width:760px){
+ .sheet{margin:0;border:0;border-radius:0;padding:28px 24px 36px}
+}
+@media screen and (max-width:560px){
+ .sheet{padding:24px 16px 32px}
  h1{font-size:22px}
- .opts li{grid-template-columns:4.8em 1fr}
+ .ask{font-size:15px}
+ .ask .lbl{display:block}
+ .wf,.meta{display:flex;flex-wrap:wrap;gap:0 12px}
+ .wf span:not(:last-child)::after,.meta span:not(:last-child)::after{content:none}
+ .flow{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 6px}
+ .flow li{font-size:12px}
+ .opts{grid-template-columns:1fr;gap:0}
+ .opts dd{margin-bottom:6px}
+ ul.metrics,ul.metrics.bars{grid-template-columns:minmax(0,1fr) auto}
+ ul.metrics .barcell{grid-column:1/-1;order:3;margin-top:6px}
+ .mn.wide{grid-column:auto}
  ul.files li{grid-template-columns:1fr}
 }
 @media print{
- @page{size:A4;margin:15mm 15mm 17mm}
- body{background:#fff;font-size:10pt;line-height:1.6}
+ @page{size:A4;margin:14mm 15mm 16mm}
+ body{background:#fff;font-size:10pt;line-height:1.58}
  .sheet{max-width:none;margin:0;border:0;padding:0}
- h1{font-size:18pt}
+ h1{font-size:17pt}
  .conclusion{font-size:12pt}
+ .ask{font-size:11pt}
  table{font-size:9.5pt}
  th{font-size:8.5pt}
- .small,.mono,.cmds{font-size:8pt}
- .decide,code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .small,.where,.msub,.basis,.legend,.cmds p{font-size:8.5pt}
+ .cmds pre{font-size:7.5pt}
+ .lead{margin-top:18px}
+ .decide{margin-top:14px;padding:12px 16px 10px}
+ section.part{margin-top:20px;padding-top:14px}
+ h2{margin-bottom:8px}
+ ul.checks li,ul.metrics li{padding:6px 0}
+ .decide,.bar,.bar span,code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  tr,li,.decide{break-inside:avoid}
  h2{break-after:avoid}
  .wrap{overflow:visible}
+ a{text-decoration:none}
 }
 </style>
 </head>
 <body>
 <main class="sheet">
-<header>
-<div class="meta"><div class="wf"><span>교안 문체 검수 스킬(house-tone) 방식 전환</span></div><div class="info"><span>기록 2026-10-15</span><span>작성 2026-11-23</span><span>담당 메인 세션, 평가 에이전트 2개(문체 독자, 일반 편집자)</span></div></div>
+<header class="head">
+<p class="wf"><span>교안 문체 검수 스킬(house-tone) 방식 전환</span></p>
 <h1>문체 방식 비교 3라운드</h1>
+<p class="ask"><span class="lbl">이 단계에서 정하는 것</span><span class="q">조건 2개가 미달인 것을 알고 새 방식으로 바꿀지</span></p>
+<p class="meta"><span>기록 2026-10-15</span><span>작성 2026-11-23</span><span>담당 메인 세션, 평가 에이전트 2개(문체 독자, 일반 편집자)</span></p>
 </header>
-<section class="lead" aria-label="결론">
-<p class="conclusion">시험 전에 정한 채택 조건 9개 가운데 7개 통과. 뜻 변화와 번역투 지수 2개 미달(뜻 변화는 1~3라운드 모두 미달).</p>
-<div class="decide">
-<h2>사람이 정할 것</h2>
-<p class="q">조건 2개가 미달인 것을 알고 새 방식으로 바꿀지</p>
-<ul class="opts">
-<li><span class="k">승인</span><span>새 방식(v3.4)으로 전환. 교안 제작 세션과 시점을 맞춰 <code>switch.py --apply</code> 실행</span></li>
-<li><span class="k">수정 요청</span><span>보강을 더해 시험에 쓰지 않은 새 글로 한 번 더 비교</span></li>
-<li><span class="k">중단</span><span>옛 방식 유지(전환 취소)</span></li>
-</ul>
-<p class="rec"><b>에이전트 의견</b> 승인. 1~3라운드 글 12편 전체를 비교해 일반 편집자는 10편, 문체 독자는 11편에서 새 방식을 고름. 검사 위반과 비용도 새 방식이 적음</p>
-</div></section>
-<section class="part"><h2>결과 수치</h2>
-<div class="wrap"><table><thead><tr><th>항목</th><th class="n">값</th><th class="n">기준</th><th>기준의 뜻</th><th class="n">차이</th></tr></thead><tbody>
-<tr><td>고친 셀에 남은 검사 위반</td><td class="n">1건</td><td class="n b">9건</td><td>옛 방식</td><td class="n b">−8건</td></tr>
-<tr><td>문체 독자가 표시한 고칠 곳<span class="small">권고로 표시한 곳은 47곳 대 54곳</span></td><td class="n">39곳</td><td class="n b">72곳</td><td>옛 방식</td><td class="n b">−33곳</td></tr>
-<tr><td>일반 편집자가 표시한 뜻 변화<span class="small">그 가운데 뜻이 실제로 달라진 곳은 13곳 대 6곳</span></td><td class="n">15곳</td><td class="n b">7곳</td><td>옛 방식</td><td class="n b">+8곳</td></tr>
-<tr><td>번역투 지수(낮을수록 좋음)<span class="small">외부 윤문 스킬의 정량 점수. 옛 방식보다 22% 높음</span></td><td class="n">0.183</td><td class="n b">0.150</td><td>옛 방식</td><td class="n b">+0.033</td></tr>
-<tr><td>글 1편에 쓴 토큰<span class="small">에이전트 호출 3번 대 4번</span></td><td class="n">약 71만 토큰</td><td class="n b">약 82만 토큰</td><td>옛 방식</td><td class="n b">약 11만 적음</td></tr>
-<tr><td>새 방식을 고른 글(일반 편집자, 1~3라운드 12편)<span class="small">문체 독자는 11편 대 1편</span></td><td class="n">10편</td><td class="n b">2편</td><td>옛 방식을 고른 글</td><td class="n b"></td></tr>
-</tbody></table></div>
+<section class="lead" aria-labelledby="h-lead"><h2 id="h-lead" class="kicker">결론</h2>
+<p class="conclusion"><span class="s">시험 전에 정한 채택 조건 9개 가운데 7개 통과.</span> <span class="s">뜻 변화와 번역투 지수 2개 미달⁠(뜻 변화는 1~3라운드 모두 미달).</span></p></section>
+<section class="decide" aria-labelledby="h-decide"><h2 id="h-decide" class="kicker">사람이 정할 것</h2>
+<dl class="opts">
+<dt>승인하면</dt><dd>새 방식⁠(v3.4)⁠으로 전환. 교안 제작 세션과 시점을 맞춰 <code>switch.py --apply</code> 실행</dd>
+<dt>수정 요청하면</dt><dd>보강을 더해 시험에 쓰지 않은 새 글로 한 번 더 비교</dd>
+<dt>중단하면</dt><dd>옛 방식 유지⁠(전환 취소)</dd>
+</dl>
+<p class="rec"><b>에이전트 의견</b>승인. 1~3라운드 글 12편 전체를 비교해 일반 편집자는 10편, 문체 독자는 11편에서 새 방식을 고름. 검사 위반과 비용도 새 방식이 적음</p>
 </section>
-<section class="part"><h2>바뀐 것</h2>
-<ul class="plain"><li>뜻 대조 단계 추가. 고친 셀 전체를 처음 원문과 다시 대조(외부 윤문 스킬의 humanize-finalizer). 글 3편 가운데 2편에서 5곳 보정</li><li>고치는 에이전트의 지시에 「학생의 오해를 바로잡는 대비 문장은 남긴다」 추가(2라운드부터)</li><li>결과를 보기 전에 집계 방법 결정: 뜻 변화 표시를 문체 기준에 따른 고침과 뜻이 실제로 달라진 곳으로 나눔</li></ul>
-</section>
-<section class="part"><h2>자동 검사 결과 <span class="h2note">통과 7 · 실패 2</span></h2>
-<div class="wrap"><table><thead><tr><th>검사</th><th>결과</th><th>내용</th></tr></thead><tbody>
-<tr><td>고친 셀의 검사 위반(새 방식 ≤ 옛 방식)</td><td><span class="st pass">✓ 통과</span></td><td>1건 대 9건<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
-<tr><td>고치며 새로 생긴 위반(새 방식 0건)</td><td><span class="st pass">✓ 통과</span></td><td>0건. 뜻 대조 단계에서 새로 생긴 위반도 0건<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
-<tr><td>뜻하지 않은 수와 인용 변화(새 방식 0건)</td><td><span class="st pass">✓ 통과</span></td><td>0건. 의도한 인용 변경 2건(지양어가 있는 인용, 출처 없음)<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
-<tr><td>문체 독자의 표시(새 방식 ≤ 옛 방식)</td><td><span class="st pass">✓ 통과</span></td><td>고칠 곳 39곳 대 72곳, 권고 47곳 대 54곳. 3편 모두 새 방식이 적음<span class="small"><code>ab2/judge34/</code></span></td></tr>
-<tr><td>일반 편집자의 쌍대 비교(새 방식 60% 이상)</td><td><span class="st pass">✓ 통과</span></td><td>3편 모두 새 방식(확신 중간)<span class="small"><code>ab2/judge34/</code></span></td></tr>
-<tr><td>뜻 변화(새 방식 ≤ 옛 방식)</td><td><span class="st fail">✗ 실패</span></td><td>표시 15곳 대 7곳, 뜻이 실제로 달라진 곳 13곳 대 6곳<span class="small"><code>ab2/m6_class_v34.jsonl</code></span></td></tr>
-<tr><td>번역투 지수(옛 방식보다 10% 넘게 나쁘지 않음)</td><td><span class="st fail">✗ 실패</span></td><td>0.183 대 0.150(22% 높음)<span class="small"><code>ab2/m7_humanize_metrics.json</code></span></td></tr>
-<tr><td>60자 넘는 문장과 반복되는 문장 구조(새 방식 ≤ 옛 방식)</td><td><span class="st pass">✓ 통과</span></td><td>두 방식 모두 0개<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
-<tr><td>에이전트 호출과 토큰(새 방식이 적음)</td><td><span class="st pass">✓ 통과</span></td><td>3번, 약 71만 대 4번, 약 82만<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
-</tbody></table></div>
-</section>
-<section class="part"><h2>사람이 확인할 것</h2><ul class="checklist">
-<li><span class="box">☐</span><span>뜻 변화로 표시된 15곳의 원문과 고친 문장<span class="small">근거 위치: <code>orchestration/tone_unify_20261014/ab2/m6_class_v34.jsonl</code></span></span></li>
-<li><span class="box">☐</span><span>번역투 지수 차이를 만든 문장 2개(심화통계 1일차 이론의 정리 구획)<span class="small">근거 위치: <code>orchestration/tone_unify_20261014/ab2/m7_humanize_metrics.json</code></span></span></li>
-<li><span class="box">☐</span><span>평가 에이전트 2개가 글 전체를 비교해 고른 이유<span class="small">근거 위치: <code>orchestration/tone_unify_20261014/ab2/judge34/</code></span></span></li>
-<li><span class="box">☐</span><span>채택 조건 9개가 시험 전에 정한 그대로인지<span class="small">근거 위치: <code>orchestration/tone_unify_20261014/design.md</code> 「비교 검증」</span></span></li>
+<section class="part" aria-labelledby="h-human"><h2 id="h-human">사람이 확인할 것</h2>
+<ul class="checks">
+<li><span class="box" aria-hidden="true"></span><div><p class="it">뜻 변화로 표시된 15곳의 원문과 고친 문장</p><p class="where"><span class="k">볼 곳</span><code>orchestration/<wbr>tone_unify_20261014/<wbr>ab2/<wbr>m6_class_v34.jsonl</code></p></div><span class="basis"></span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">번역투 지수 차이를 만든 문장 2개⁠(심화통계 1일차 이론의 정리 구획)</p><p class="where"><span class="k">볼 곳</span><code>orchestration/<wbr>tone_unify_20261014/<wbr>ab2/<wbr>m7_humanize_metrics.json</code></p></div><span class="basis"></span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">평가 에이전트 2개가 글 전체를 비교해 고른 이유</p><p class="where"><span class="k">볼 곳</span><code>orchestration/<wbr>tone_unify_20261014/<wbr>ab2/<wbr>judge34/<wbr></code></p></div><span class="basis"></span></li>
+<li><span class="box" aria-hidden="true"></span><div><p class="it">채택 조건 9개가 시험 전에 정한 그대로인지</p><p class="where"><span class="k">볼 곳</span><code>orchestration/<wbr>tone_unify_20261014/<wbr>design.md</code> 「비교 검증」</p></div><span class="basis"></span></li>
 </ul></section>
-<section class="part"><h2>위험과 남은 문제</h2>
+<section class="part" aria-labelledby="h-metrics"><h2 id="h-metrics">결과 수치<span class="h2note">화살표 앞: 옛 방식</span></h2>
+<ul class="metrics">
+<li><span class="mn">고친 셀에 남은 검사 위반</span><span class="fig"><span class="from">9건 →</span> 1건</span></li>
+<li><span class="mn">문체 독자가 표시한 고칠 곳<span class="msub">권고 표시 54곳 → 47곳</span></span><span class="fig"><span class="from">72곳 →</span> 39곳</span></li>
+<li><span class="mn">일반 편집자가 표시한 뜻 변화<span class="msub">그 가운데 뜻이 실제로 달라진 곳 6곳 → 13곳</span></span><span class="fig"><span class="from">7곳 →</span> 15곳</span></li>
+<li><span class="mn">번역투 지수⁠(낮을수록 좋음)<span class="msub">옛 방식보다 22% 높음. 외부 윤문 스킬의 정량 점수</span></span><span class="fig"><span class="from">0.150 →</span> 0.183</span></li>
+<li><span class="mn">글 1편에 쓴 토큰<span class="msub">약 11만 적음 · 에이전트 호출 4번 → 3번</span></span><span class="fig"><span class="from">약 82만 →</span> 약 71만 토큰</span></li>
+<li><span class="mn">새 방식을 고른 글⁠(일반 편집자, 1~3라운드 12편)<span class="msub"><span class="mean">옛 방식을 고른 글 2편</span> · 문체 독자는 11편 대 1편</span></span><span class="fig">10편</span></li>
+</ul>
+</section>
+<section class="part" aria-labelledby="h-changes"><h2 id="h-changes">바뀐 것</h2>
+<ul class="plain"><li>뜻 대조 단계 추가. 고친 셀 전체를 처음 원문과 다시 대조⁠(외부 윤문 스킬의 humanize-finalizer). 글 3편 가운데 2편에서 5곳 보정</li><li>고치는 에이전트의 지시에 「학생의 오해를 바로잡는 대비 문장은 남긴다」 추가⁠(2라운드부터)</li><li>결과를 보기 전에 집계 방법 결정: 뜻 변화 표시를 문체 기준에 따른 고침과 뜻이 실제로 달라진 곳으로 나눔</li></ul>
+</section>
+<section class="part" aria-labelledby="h-auto"><h2 id="h-auto">자동 검사 결과<span class="h2note">통과 7 · 실패 2</span></h2>
+<div class="wrap"><table><thead><tr><th>결과</th><th>검사</th><th>내용</th></tr></thead><tbody>
+<tr><td><span class="st pass">✓ 통과</span></td><td>고친 셀의 검사 위반⁠(새 방식 ≤ 옛 방식)</td><td>1건 대 9건<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>고치며 새로 생긴 위반⁠(새 방식 0건)</td><td>0건. 뜻 대조 단계에서 새로 생긴 위반도 0건<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>뜻하지 않은 수와 인용 변화⁠(새 방식 0건)</td><td>0건. 의도한 인용 변경 2건⁠(지양어가 있는 인용, 출처 없음)<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>문체 독자의 표시⁠(새 방식 ≤ 옛 방식)</td><td>고칠 곳 39곳 대 72곳, 권고 47곳 대 54곳. 3편 모두 새 방식이 적음<span class="small"><code>ab2/<wbr>judge34/<wbr></code></span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>일반 편집자의 쌍대 비교⁠(새 방식 60% 이상)</td><td>3편 모두 새 방식⁠(확신 중간)<span class="small"><code>ab2/<wbr>judge34/<wbr></code></span></td></tr>
+<tr><td><span class="st fail">✗ 실패</span></td><td>뜻 변화⁠(새 방식 ≤ 옛 방식)</td><td>표시 15곳 대 7곳, 뜻이 실제로 달라진 곳 13곳 대 6곳<span class="small"><code>ab2/<wbr>m6_class_v34.jsonl</code></span></td></tr>
+<tr><td><span class="st fail">✗ 실패</span></td><td>번역투 지수⁠(옛 방식보다 10% 넘게 나쁘지 않음)</td><td>0.183 대 0.150⁠(22% 높음)<span class="small"><code>ab2/<wbr>m7_humanize_metrics.json</code></span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>60자 넘는 문장과 반복되는 문장 구조⁠(새 방식 ≤ 옛 방식)</td><td>두 방식 모두 0개<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
+<tr><td><span class="st pass">✓ 통과</span></td><td>에이전트 호출과 토큰⁠(새 방식이 적음)</td><td>3번, 약 71만 대 4번, 약 82만<span class="small"><code>STATUS.md</code> 「v3.4 결과」 표</span></td></tr>
+</tbody></table></div>
+</section>
+<section class="part" aria-labelledby="h-risks"><h2 id="h-risks">위험과 남은 문제</h2>
 <ul class="risks">
 <li><span class="lv mid">보통</span><span>뜻 변화 표시의 절반 남짓은 문체 기준에 맞춰 고친 말 때문에 뜻의 범위와 강도가 달라진 곳. 뜻 대조가 이런 곳 대부분을 고치지 않아서 표시는 16곳에서 15곳으로 1곳만 줄어듦</span></li>
 <li><span class="lv low">낮음</span><span>번역투 지수의 차이는 계산식이 「요율표는」 같은 주제 조사까지 관형형 어미로 포함한 데서 생김. 실제 관형절 겹침은 늘지 않음</span></li>
 <li><span class="lv low">낮음</span><span>일반 편집자는 교안 문체 기준대로 고친 곳도 뜻 변화로 표시함. 표시 수만 비교하면 기준을 많이 지킨 쪽이 불리함</span></li>
 </ul>
 </section>
-<section class="part"><h2>다음 단계</h2>
-<ol class="plain"><li>승인하면 <code>switch.py</code> 확인 모드로 바꿀 파일 목록 확인</li><li>교안 제작 세션과 시점을 맞춘 뒤 <code>switch.py --apply</code> 로 전환</li><li>전환 뒤에는 PR(풀 리퀘스트) 검토 때 고친 문장을 원문과 비교</li></ol>
+<section class="part" aria-labelledby="h-next"><h2 id="h-next">다음 단계</h2>
+<ol class="plain"><li>승인하면 <code>switch.py</code> 확인 모드로 바꿀 파일 목록 확인</li><li>교안 제작 세션과 시점을 맞춘 뒤 <code>switch.py --apply</code> 로 전환</li><li>전환 뒤에는 PR⁠(풀 리퀘스트) 검토 때 고친 문장을 원문과 비교</li></ol>
 </section>
-<section class="part"><h2>근거 파일</h2><ul class="files">
-<li><code class="path">orchestration/tone_unify_20261014/design.md</code><span class="small">「비교 검증」의 채택 조건 9개(시험 전에 정함)</span></li>
-<li><code class="path">orchestration/tone_unify_20261014/STATUS.md</code><span class="small">3라운드(v3.4) 결과 표, 1~3라운드 합계, 전환 결정</span></li>
-<li><code class="path">orchestration/tone_unify_20261014/RESULT.md</code><span class="small">라운드별 결과, 전환 뒤 지켜볼 것</span></li>
-<li><code class="path">orchestration/tone_unify_20261014/ab2/m6_class_v34.jsonl</code><span class="small">뜻 변화 표시 22곳(새 방식 15, 옛 방식 7)의 분류</span></li>
-<li><code class="path">orchestration/tone_unify_20261014/ab2/judge34/</code><span class="small">평가 에이전트의 결과(시험 글 3편)</span></li>
+<section class="part" aria-labelledby="h-files"><h2 id="h-files">근거 파일</h2><ul class="files">
+<li><code class="path">orchestration/<wbr>tone_unify_20261014/<wbr>design.md</code><span class="small">「비교 검증」⁠의 채택 조건 9개⁠(시험 전에 정함)</span></li>
+<li><code class="path">orchestration/<wbr>tone_unify_20261014/<wbr>STATUS.md</code><span class="small">3라운드⁠(v3.4) 결과 표, 1~3라운드 합계, 전환 결정</span></li>
+<li><code class="path">orchestration/<wbr>tone_unify_20261014/<wbr>RESULT.md</code><span class="small">라운드별 결과, 전환 뒤 지켜볼 것</span></li>
+<li><code class="path">orchestration/<wbr>tone_unify_20261014/<wbr>ab2/<wbr>m6_class_v34.jsonl</code><span class="small">뜻 변화 표시 22곳⁠(새 방식 15, 옛 방식 7)⁠의 분류</span></li>
+<li><code class="path">orchestration/<wbr>tone_unify_20261014/<wbr>ab2/<wbr>judge34/<wbr></code><span class="small">평가 에이전트의 결과⁠(시험 글 3편)</span></li>
 </ul></section>
 </main>
 </body></html>

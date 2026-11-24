@@ -2,30 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "stage-report/1",
   "title": "단계 보고서 입력",
-  "description": "render_report.py 가 읽는 입력. 키의 순서는 보고서의 순서와 같다. 글은 한국어 짧은 문장으로 쓴다. 수치에는 단위와 기준값을 쓴다. review-gates 의 gate.py export 파일을 --gate 로 주면 decision, human_checks, checks 를 거기서 채운다.",
+  "description": "render_report.py 가 읽는 입력. 글은 한국어 짧은 문장으로 쓴다. 수치에는 단위와 기준값, 기준값의 종류(kind)를 쓴다. review-gates 의 gate.py export 파일을 --gate 로 주면 decision, human_checks, checks, stage 를 거기서 채운다. 정의 파일을 --workflow 로 주면 머리에 단계 표시줄을 그린다.",
   "type": "object",
   "required": ["title", "workflow", "conclusion", "decision", "metrics", "changes", "checks", "human_checks", "risks", "next", "evidence"],
   "properties": {
     "schema": { "const": "stage-report/1" },
     "title": { "type": "string", "description": "단계 이름. 개념이나 만든 것의 이름으로 쓰고 문장으로 쓰지 않는다" },
-    "workflow": { "type": "string", "description": "워크플로 이름과 실행 이름(예: AI 뉴스 발행 · 0917호)" },
+    "workflow": { "type": "string", "description": "워크플로 이름과 실행 이름(예: AI 뉴스 발행 · 0917호). 「 · 」 앞이 --workflow 정의 파일의 이름과 같아야 한다" },
     "stage": {
       "type": "object",
+      "description": "보통 --gate 파일에서 채운다",
       "properties": {
-        "id": { "type": "string" },
+        "id": { "type": "string", "description": "현재 게이트의 id. 단계 표시줄에서 현재 게이트를 찾는 데 쓴다" },
         "index": { "type": "integer", "minimum": 1 },
         "total": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "flow": {
+      "type": "array",
+      "description": "단계 표시줄의 게이트 목록. 보통은 --workflow 정의 파일에서 채우므로 따로 쓰지 않는다",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } }
       }
     },
     "date": { "type": "string", "description": "기록 날짜(YYYY-MM-DD). 수치가 나온 실행의 날짜" },
     "made": { "type": "string", "description": "보고서를 만든 날짜. 없으면 오늘. date 와 다르면 머리줄에 함께 보인다" },
     "author": { "type": "string", "description": "이 단계의 담당(에이전트, 스킬, 스크립트)" },
-    "conclusion": { "type": "string", "maxLength": 120, "description": "한 줄 결론. 무엇이 됐고 무엇이 남았는지" },
+    "conclusion": { "type": "string", "maxLength": 120, "description": "결론. 무슨 일이 있었는지 쉬운 말로 두 문장 이내. 문장마다 한 줄로 보인다" },
     "decision": {
       "type": "object",
       "required": ["question", "options"],
       "properties": {
-        "question": { "type": "string", "description": "사람이 정할 것 한 줄" },
+        "question": { "type": "string", "description": "사람이 정할 것 한 줄. 머리의 「이 게이트에서 정하는 것」에 보인다" },
         "options": {
           "type": "array",
           "minItems": 1,
@@ -34,8 +44,8 @@
             "required": ["effect"],
             "properties": {
               "kind": { "enum": ["approve", "revise", "stop", "other"] },
-              "label": { "type": "string", "description": "없으면 kind 로 정한다(승인, 수정 요청, 중단)" },
-              "effect": { "type": "string", "description": "이 결정을 하면 일어나는 일" }
+              "label": { "type": "string", "description": "없으면 kind 로 정한다. 보고서에는 「승인하면 · 수정 요청하면 · 중단하면」으로 보인다" },
+              "effect": { "type": "string", "description": "이 결정을 하면 다음에 일어나는 일" }
             }
           }
         },
@@ -48,7 +58,7 @@
             "reason": { "type": "string" }
           }
         },
-        "commands": { "type": "array", "items": { "type": "string" }, "description": "사람이 결정을 기록하는 명령(gate.py submit 의 출력)" }
+        "commands": { "type": "array", "items": { "type": "string" }, "description": "사람이 결정을 기록하는 명령(gate.py export 가 채운다). 맨 아래 「결정을 기록하는 명령」 구역에 나온다" }
       }
     },
     "metrics": {
@@ -60,8 +70,8 @@
         "properties": {
           "name": { "type": "string" },
           "value": { "type": ["number", "string"] },
-          "unit": { "type": "string", "description": "개, 건, 분, 달러, %, 토큰 등. 한국어 수 단위는 붙여 쓰고 나머지는 띄어 쓴다" },
-          "display": { "type": "string", "description": "값을 다르게 보일 때(예: 약 71만). 이때는 차이를 자동으로 계산하지 않는다" },
+          "unit": { "type": "string", "description": "개, 건, 분, 달러, %, 토큰 등. 한국어 수 단위는 숫자 바로 뒤에, 나머지는 한 칸 띄워 보인다" },
+          "display": { "type": "string", "description": "값을 다르게 보일 때(예: 약 71만)" },
           "baseline": {
             "type": "object",
             "description": "기준값. 이전 실행, 목표, 상한, 비교 대상",
@@ -69,12 +79,16 @@
               "value": { "type": ["number", "string"] },
               "unit": { "type": "string", "description": "없으면 value 의 단위" },
               "display": { "type": "string" },
-              "label": { "type": "string", "description": "무엇의 값인지(예: 옛 방식, 예산, 검증 대상)" },
-              "diff": { "type": "boolean", "description": "false 면 차이를 계산하지 않는다" }
+              "label": { "type": "string", "description": "무엇의 값인지(예: 실행 예산, 옛 방식, 검증 대상). part 는 「…의 32%」로 읽히는 명사구" },
+              "kind": {
+                "enum": ["part", "compare", "reference"],
+                "description": "part: 전체나 상한 가운데 몫(「47.7 / 150달러 · 실행 예산의 32%」와 막대). compare: 이전 값과 비교(「9건 → 1건 · 옛 방식과 비교」). reference: 참고 값(「9개 · 명세 단계의 기능 14개」). 숫자 기준값에 없으면 경고"
+              },
+              "diff": { "type": "boolean", "description": "옛 입력과 맞추려고 남긴 키. false 면 kind 를 쓰지 않아도 reference 로 보인다" }
             }
           },
-          "compare": { "type": "string", "description": "차이 열에 보일 글(자동 계산을 쓰지 않을 때)" },
-          "note": { "type": "string", "description": "항목 아래 작은 글" }
+          "compare": { "type": "string", "description": "기준의 뜻 뒤에 이어 쓰는 말(예: 약 11만 적음)" },
+          "note": { "type": "string", "description": "이름 아래 작은 글" }
         }
       }
     },
@@ -101,8 +115,8 @@
         "required": ["item", "where"],
         "properties": {
           "item": { "type": "string", "description": "확인할 것(명사구)" },
-          "where": { "type": "string", "description": "근거 위치(파일, 화면, 보고서 구역)" },
-          "basis": { "enum": ["운영", "신규"], "description": "review-gates 정의의 근거 구분(보고서에는 보이지 않는다)" }
+          "where": { "type": "string", "description": "볼 곳(파일, 화면, 보고서 구역)" },
+          "basis": { "enum": ["운영", "신규"], "description": "review-gates 정의의 근거 구분. 보고서에는 「원래」(운영) · 「새로」(신규)로 보인다. 구분이 없는 항목은 「이번」(이번 실행에서 더한 확인)" }
         }
       }
     },

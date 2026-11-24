@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""stage-report 자체 시험. 예시 입력이 경고 없이 만들어지는지, 검사가 오류와 경고를 제대로 내는지 본다.
+"""stage-report 자체 시험. 예시 입력이 경고 없이 만들어지는지, 검사가 오류와 경고를 제대로 내는지,
+보고서의 구역 순서와 단계 표시줄, 결정 선택지, 결과 수치의 표시가 맞는지 본다.
 사용: python3 selftest.py
 """
 from __future__ import annotations
 
 import copy
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RENDER = HERE / "render_report.py"
 EXAMPLES = HERE.parent / "examples"
+# review-gates 가 같은 폴더(~/.claude/skills, 저장소를 내려받은 폴더)에 있으면 그 정의 파일로 단계 표시줄을 그린다
+WORKFLOWS = HERE.parent.parent / "review-gates" / "workflows"
 sys.path.insert(0, str(HERE))
 import render_report as rr  # noqa: E402
 
@@ -34,17 +38,53 @@ def check(data: dict, frag: dict | None = None) -> rr.Report:
     return rep
 
 
+def plain(html: str) -> str:
+    """태그와 줄바꿈 조정 글자를 뺀 글."""
+    text = re.sub(r"<[^>]+>", " ", html).replace(rr.WJ, "").replace("\u00a0", " ")
+    return rr.html.unescape(text)
+
+
+def find_definition(gate: dict) -> Path | None:
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        return None
+    if not WORKFLOWS.is_dir():
+        return None
+    for path in sorted(WORKFLOWS.glob("*.toml")):
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        if (raw.get("workflow") or {}).get("name") == gate.get("workflow"):
+            return path
+    return None
+
+
+def section(html: str, hid: str) -> str:
+    start = html.find(f'id="{hid}"')
+    end = html.find("</section>", start)
+    return html[start:end]
+
+
 def main() -> None:
     tmp = Path(tempfile.mkdtemp(prefix="stage-report-selftest-"))
+
     # 1. 예시 3개
     for ex in sorted(p for p in EXAMPLES.iterdir() if (p / "input.json").exists()):
         args = [sys.executable, str(RENDER), str(ex / "input.json"), "-o", str(tmp / f"{ex.name}.html"), "--strict"]
+        note = ""
         if (ex / "gate.json").exists():
             args += ["--gate", str(ex / "gate.json")]
+            definition = find_definition(json.loads((ex / "gate.json").read_text(encoding="utf-8")))
+            if definition:
+                args += ["--workflow", str(definition)]
+                note = f"(정의 {definition.name})"
+            else:
+                note = "(정의 파일 없이)"
         proc = subprocess.run(args, capture_output=True, text=True)
-        expect(f"예시 {ex.name}: 오류와 경고 없이 만들어짐", proc.returncode == 0, proc.stderr.strip()[:300])
+        expect(f"예시 {ex.name}: 오류와 경고 없이 만들어짐{note}", proc.returncode == 0, proc.stderr.strip()[:300])
 
     base = json.loads((EXAMPLES / "tone-method-round3" / "input.json").read_text(encoding="utf-8"))
+    lms = json.loads((EXAMPLES / "lms-kit-first-run" / "input.json").read_text(encoding="utf-8"))
+    lms_gate = json.loads((EXAMPLES / "lms-kit-first-run" / "gate.json").read_text(encoding="utf-8"))
     rep = check(base)
     expect("기준 입력: 오류 0, 경고 0", not rep.errors and not rep.warnings, str(rep.errors + rep.warnings)[:200])
 
@@ -54,7 +94,7 @@ def main() -> None:
     expect("결론이 없으면 오류", any("conclusion" in e for e in check(bad).errors))
     bad = copy.deepcopy(base)
     bad["human_checks"][0]["where"] = ""
-    expect("근거 위치가 없는 확인 항목은 오류", any("where" in e for e in check(bad).errors))
+    expect("볼 곳이 없는 확인 항목은 오류", any("where" in e for e in check(bad).errors))
     bad = copy.deepcopy(base)
     bad["checks"][0]["status"] = "ok"
     expect("자동 검사 상태가 pass · fail · skip 이 아니면 오류", any("status" in e for e in check(bad).errors))
@@ -67,11 +107,23 @@ def main() -> None:
     frag = {"checks": [{"name": "숨긴 검사", "status": "fail", "detail": "실패"}]}
     merged = rr.merge_gate(copy.deepcopy(base), frag, rr.Report())
     expect("입력에 없는 export 파일의 실패 검사도 보고서에 들어감", any(c["name"] == "숨긴 검사" for c in merged["checks"]))
+    bad = copy.deepcopy(base)
+    bad["metrics"][0]["baseline"]["kind"] = "ratio"
+    expect("수치의 kind 가 part · compare · reference 가 아니면 오류", any("kind" in e for e in check(bad).errors))
+    bad = copy.deepcopy(base)
+    bad["metrics"][0]["baseline"].update({"kind": "part", "unit": "곳"})
+    expect("part 인데 값과 기준값의 단위가 다르면 오류", any("part" in e for e in check(bad).errors))
 
     # 3. 경고
     warn = copy.deepcopy(base)
     del warn["metrics"][0]["baseline"]
-    expect("기준값이 없는 수치는 경고", any("기준값" in w for w in check(warn).warnings))
+    expect("기준값이 없는 수치는 경고", any("기준값이 없" in w for w in check(warn).warnings))
+    warn = copy.deepcopy(base)
+    del warn["metrics"][0]["baseline"]["kind"]
+    expect("숫자 기준값에 kind 가 없으면 경고", any("kind 가 없" in w for w in check(warn).warnings))
+    warn = copy.deepcopy(base)
+    warn["conclusion"] = "조건 9개 가운데 7개 통과. 2개 미달. 전환은 사람이 결정."
+    expect("결론이 세 문장이면 경고", any("두 문장" in w for w in check(warn).warnings))
     warn = copy.deepcopy(base)
     warn["changes"].append("CI 결과가 획기적으로 좋아짐 — 끝")
     ws = check(warn).warnings
@@ -80,23 +132,103 @@ def main() -> None:
     expect("대시는 경고", any("대시" in w for w in ws), str(ws))
     warn = copy.deepcopy(base)
     warn["evidence"][0]["path"] = "/Users/someone/project/STATUS.md"
-    expect("절대 경로는 경고", any("절대 경로" in w for w in check(warn).warnings))
+    expect("근거 파일의 절대 경로는 경고", any("절대 경로" in w for w in check(warn).warnings))
+    warn = copy.deepcopy(base)
+    warn["human_checks"][0]["where"] = "/home/someone/run/STATUS.md"
+    warn["risks"][0]["text"] += ". 담당 someone@example.com"
+    warn["checks"][0]["detail"] = "ghp_" + "a1B2" * 9
+    ws = check(warn).warnings
+    expect("이 컴퓨터의 경로, 메일 주소, 토큰은 경고",
+           all(any(k in w for w in ws) for k in ("이 컴퓨터의 절대 경로", "메일 주소", "토큰")), str(ws)[:300])
     path = tmp / "warn.json"
     path.write_text(json.dumps(warn, ensure_ascii=False), encoding="utf-8")
     proc = subprocess.run([sys.executable, str(RENDER), str(path), "--strict", "--check"], capture_output=True, text=True)
     expect("--strict 는 경고가 있으면 종료 코드 1", proc.returncode == 1, proc.stderr[-200:])
 
-    # 4. 표시
+    # 4. 구역과 단계 표시줄
     shown = copy.deepcopy(base)
     shown["changes"].append("<script>alert(1)</script>")
     html = rr.render_html(shown)
     expect("글은 HTML 이스케이프", "<script>alert" not in html and "&lt;script&gt;" in html)
-    order = ["사람이 정할 것", "결과 수치", "바뀐 것", "자동 검사 결과", "사람이 확인할 것", "위험과 남은 문제", "다음 단계", "근거 파일"]
-    pos = [html.find(f">{h}") for h in order]
-    expect("구역 순서 고정", all(p > 0 for p in pos) and pos == sorted(pos), str(pos))
-    cells = rr.metric_cells({"value": 1, "unit": "건", "baseline": {"value": 9, "label": "옛 방식"}})
-    expect("같은 단위의 차이 계산(1건, 기준 9건 → −8건)", cells[3] == "−8건", str(cells))
+    gated = rr.merge_gate(copy.deepcopy(lms), lms_gate, rr.Report())
+    html = rr.render_html(gated)
+    order = ["h-lead", "h-decide", "h-human", "h-metrics", "h-changes", "h-auto", "h-risks", "h-next", "h-files", "h-cmds"]
+    pos = [html.find(f'id="{h}"') for h in order]
+    expect("구역 순서 고정(결론, 사람이 정할 것, 사람이 확인할 것, 결과 수치 … 결정을 기록하는 명령)",
+           all(p > 0 for p in pos) and pos == sorted(pos), str(pos))
+    cmds_at = html.find('id="h-cmds"')
+    expect("결정 명령은 맨 아래 구역에만", "gate.py approve" in html and html.find("gate.py") > cmds_at)
+    expect("선택지는 「승인하면 · 수정 요청하면 · 중단하면」과 그 결과",
+           all(f"<dt>{w}</dt>" in html for w in ("승인하면", "수정 요청하면", "중단하면")))
+    expect("머리의 「이 게이트에서 정하는 것」에 decision.question", "이 게이트에서 정하는 것" in html
+           and lms_gate["decision"]["question"] in plain(html))
+    expect("정의 파일이 없으면 단계 표시줄 없이 「게이트 2/4」로 만들어짐", 'class="flow"' not in html and "게이트 2/4" in html)
+    expect("게이트 없는 보고서는 「이 단계에서 정하는 것」", "이 단계에서 정하는 것" in rr.render_html(base))
+    try:
+        import tomllib  # noqa: F401
+        has_toml = True
+    except ModuleNotFoundError:
+        has_toml = False
+    if has_toml:
+        toml = tmp / "flow.toml"
+        toml.write_text('[workflow]\nid = "t"\nname = "LMS 프로토타입 만들기"\n'
+                        '[[stages]]\nid = "request"\nname = "첫 게이트"\n'
+                        '[[stages]]\nid = "result"\nname = "둘째 게이트"\n'
+                        '[[stages]]\nid = "share"\nname = "셋째 게이트"\n', encoding="utf-8")
+        rep = rr.Report()
+        flowed = rr.apply_workflow(gated, rr.load_workflow(toml, rep), rep)
+        fhtml = rr.render_html(flowed)
+        names = re.findall(r'<span class="nm">([^<]+)</span>', fhtml)
+        expect("단계 표시줄: 정의의 게이트가 차례대로, 현재 게이트 표시는 하나",
+               names == ["첫 게이트", "둘째 게이트", "셋째 게이트"] and fhtml.count('aria-current="step"') == 1
+               and re.search(r'class="now"[^>]*>.*?둘째 게이트', fhtml) is not None and not rep.errors, str(names))
+        rep = rr.Report()
+        rr.apply_workflow({**gated, "stage": {"id": "nowhere"}}, rr.load_workflow(toml, rep), rep)
+        expect("정의 파일에 없는 단계 id 는 오류", any("nowhere" in e for e in rep.errors), str(rep.errors))
+    else:
+        print("○ 단계 표시줄 시험 2개 건너뜀(Python 3.11 이상 필요)")
+
+    # 5. 사람이 확인할 것
+    human = section(html, "h-human")
+    tags = re.findall(r'<span class="basis">([^<]*)</span>', human)
+    expect("확인 항목 표시: 운영 → 원래, 신규 → 새로, 정의 밖 → 이번",
+           tags == ["원래", "새로", "새로", "새로", "이번"] and "원래: 운영에서 하던 확인" in human, str(tags))
+    expect("정의의 근거 구분이 없으면 표시하지 않음",
+           re.findall(r'<span class="basis">([^<]+)</span>', rr.render_html(base)) == [])
+
+    # 6. 결과 수치
+    v = rr.metric_view({"name": "추정 비용", "value": 47.7, "unit": "달러",
+                        "baseline": {"value": 150, "label": "실행 예산", "kind": "part"}})
+    expect("part: 「47.7 / 150달러」와 「실행 예산의 32%」",
+           v["figure"] == "47.7 / 150달러" and v["basis"] == "실행 예산의 32%" and abs(v["ratio"] - 0.318) < 1e-9, str(v))
+    metrics = section(html, "h-metrics")
+    expect("part 의 막대 폭은 비율대로(31.8%)", 'style="width:31.8%"' in metrics)
+    v = rr.metric_view({"name": "검사 위반", "value": 1, "unit": "건",
+                        "baseline": {"value": 9, "label": "옛 방식", "kind": "compare"}})
+    expect("compare: 「9건 → 1건」과 「옛 방식과 비교」",
+           (v["before"], v["figure"], v["basis"]) == ("9건", "1건", "옛 방식과 비교"), str(v))
+    thtml = rr.render_html(base)
+    expect("같은 비교 기준이 둘 이상이면 구역 머리에 한 번", "화살표 앞: 옛 방식" in thtml
+           and "옛 방식과 비교" not in thtml)
+    v = rr.metric_view({"name": "걸린 시간", "value": 347, "unit": "분",
+                        "baseline": {"label": "첫 실행이라 비교할 실행 없음"}})
+    expect("reference: 「347분」과 기준의 뜻", (v["figure"], v["basis"]) == ("347분", "첫 실행이라 비교할 실행 없음"))
+    negatives = [ex.name for ex in EXAMPLES.iterdir() if (ex / "report.html").exists()
+                 and re.search(r"(?<!\w)[−-]\s?\d", plain(section((ex / "report.html").read_text(encoding="utf-8"), "h-metrics")))]
+    expect("결과 수치에 음수 차이가 없음(예시 보고서)", not negatives, str(negatives))
+    expect("백분율 반올림(31.8% → 32%, 99.6% → 99.6%)",
+           rr.pct_text(47.7, 150) == "32%" and rr.pct_text(249, 250) == "99.6%" and rr.pct_text(83, 83) == "100%")
+    expect("조사 「과 · 와」(옛 방식과, 직전 호(0908호)와, 교체 전(연구·사회 3건)과)",
+           [rr.gwa(w) for w in ("옛 방식", "직전 호(0908호)", "1번 꼭지 교체 전(연구·사회 3건)")] == ["과", "와", "과"])
     expect("수 단위 띄어쓰기(47.7달러, 71만 토큰)", rr.with_unit("47.7", "달러") == "47.7달러" and rr.with_unit("71만", "토큰") == "71만 토큰")
+    expect("줄바꿈: 영문 뒤 조사와 한글 뒤 여는 괄호는 앞말과 같은 줄",
+           rr.keep_lines("Netlify 의 Git") == "Netlify\u00a0의 Git" and rr.keep_lines("표(구분)") == f"표{rr.WJ}(구분)")
+
+    # 7. Markdown 요약
+    md = rr.render_md(gated)
+    heads = re.findall(r"^## (.+)$", md, flags=re.M)
+    expect("Markdown 요약도 같은 순서", heads == ["결론", "사람이 정할 것", "사람이 확인할 것", "결과 수치", "바뀐 것",
+                                           "자동 검사 결과", "위험과 남은 문제", "다음 단계", "근거 파일", "결정을 기록하는 명령"], str(heads))
 
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results)}개 확인 · 실패 {len(failed)}개")

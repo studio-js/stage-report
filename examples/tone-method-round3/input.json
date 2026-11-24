@@ -34,7 +34,8 @@
       "unit": "건",
       "baseline": {
         "value": 9,
-        "label": "옛 방식"
+        "label": "옛 방식",
+        "kind": "compare"
       }
     },
     {
@@ -43,9 +44,10 @@
       "unit": "곳",
       "baseline": {
         "value": 72,
-        "label": "옛 방식"
+        "label": "옛 방식",
+        "kind": "compare"
       },
-      "note": "권고로 표시한 곳은 47곳 대 54곳"
+      "note": "권고 표시 54곳 → 47곳"
     },
     {
       "name": "일반 편집자가 표시한 뜻 변화",
@@ -53,9 +55,10 @@
       "unit": "곳",
       "baseline": {
         "value": 7,
-        "label": "옛 방식"
+        "label": "옛 방식",
+        "kind": "compare"
       },
-      "note": "그 가운데 뜻이 실제로 달라진 곳은 13곳 대 6곳"
+      "note": "그 가운데 뜻이 실제로 달라진 곳 6곳 → 13곳"
     },
     {
       "name": "번역투 지수(낮을수록 좋음)",
@@ -64,10 +67,10 @@
       "baseline": {
         "value": 0.15,
         "display": "0.150",
-        "label": "옛 방식"
+        "label": "옛 방식",
+        "kind": "compare"
       },
-      "note": "외부 윤문 스킬의 정량 점수. 옛 방식보다 22% 높음",
-      "compare": "+0.033"
+      "note": "옛 방식보다 22% 높음. 외부 윤문 스킬의 정량 점수"
     },
     {
       "name": "글 1편에 쓴 토큰",
@@ -77,10 +80,11 @@
       "baseline": {
         "value": 820000,
         "display": "약 82만",
-        "label": "옛 방식"
+        "label": "옛 방식",
+        "kind": "compare"
       },
       "compare": "약 11만 적음",
-      "note": "에이전트 호출 3번 대 4번"
+      "note": "에이전트 호출 4번 → 3번"
     },
     {
       "name": "새 방식을 고른 글(일반 편집자, 1~3라운드 12편)",
@@ -89,7 +93,7 @@
       "baseline": {
         "value": 2,
         "label": "옛 방식을 고른 글",
-        "diff": false
+        "kind": "reference"
       },
       "note": "문체 독자는 11편 대 1편"
     }
