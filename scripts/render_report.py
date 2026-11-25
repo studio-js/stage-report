@@ -34,7 +34,7 @@ LEVELS = ("높음", "보통", "낮음")
 KIND_LABEL = {"approve": "승인", "revise": "수정 요청", "stop": "중단"}
 KIND_IF = {"approve": "승인하면", "revise": "수정 요청하면", "stop": "중단하면"}
 CHECK_STATES = ("확인 필요", "이상 없음")  # 사람이 확인할 것의 상태. 확인 필요가 먼저 보인다
-MAX_QUESTION = 40
+MAX_TITLE = 20
 METRIC_KINDS = ("part", "compare", "reference")
 DASHES = ("—", "–", "―")
 OVERSTATED = ("획기적", "혁신적", "압도적", "완벽", "대폭", "극적", "놀라운", "엄청난", "결정적", "최고의", "무조건",
@@ -88,7 +88,7 @@ def merge_gate(data: dict, frag: dict, rep: Report) -> dict:
         if not dec.get(key) and fdec.get(key):
             dec[key] = fdec[key]
     out["decision"] = dec
-    # 정의에서 온 확인 항목에 입력의 같은 항목(item 글이 같은 것)의 질문 · 값 · 기준 · 상태를 합친다
+    # 정의에서 온 확인 항목에 입력의 같은 항목(item 글이 같은 것)의 제목 · 값 · 기준 · 상태를 합친다
     mine = [dict(h) for h in out.get("human_checks") or [] if isinstance(h, dict)]
     by_item = {text_of(h.get("item")): h for h in mine if text_of(h.get("item")).strip()}
     merged, used = [], set()
@@ -362,25 +362,26 @@ def validate(data: dict, rep: Report) -> None:
     else:
         index = evidence_index(data)
         for i, h in enumerate(humans, 1):
-            name = text_of(h.get("question") or h.get("item")).strip()
+            name = text_of(h.get("title") or h.get("item")).strip()
             label = f"사람 확인 「{name[:24]}」" if name else f"{i}번째 사람 확인 항목"
             if not name:
-                rep.err(f"{label}에 question(판단할 질문)과 item 이 모두 없습니다")
+                rep.err(f"{label}에 title(확인할 대상의 이름)과 item 이 모두 없습니다")
             if not text_of(h.get("where")).strip() and not h.get("refs"):
                 rep.err(f"{label}에 근거(refs 또는 where)가 없습니다")
             status = h.get("status")
             if status is not None and status not in CHECK_STATES:
                 rep.err(f"{label}의 status 는 「확인 필요」 · 「이상 없음」 가운데 하나입니다")
-            for key, what in (("question", "판단할 질문"), ("finding", "이번 실행의 값. 기록에 없으면 「기록 없음」"),
+            for key, what in (("title", "확인할 대상의 이름"), ("finding", "이번 실행의 값. 기록에 없으면 「기록 없음」"),
                               ("criterion", "판단 기준과 할 일"), ("status", "확인 필요 · 이상 없음")):
                 if not text_of(h.get(key)).strip():
                     rep.warn(f"{label}에 {key}({what})가 없습니다")
-            q = text_of(h.get("question")).strip()
-            if q and len(q) > MAX_QUESTION:
-                rep.warn(f"{label}: 질문이 깁니다({len(q)}자). {MAX_QUESTION}자 안으로 줄입니다")
-            if q and not re.search(r"(지|가|까|\?)$", q):
-                rep.warn(f"{label}: 질문은 「~인지」 「~했는가」처럼 예나 아니오로 답할 꼴로 끝냅니다: {q}")
-            for key in ("question", "finding", "criterion"):
+            t = text_of(h.get("title")).strip()
+            if t and len(t) > MAX_TITLE:
+                rep.warn(f"{label}: 제목이 깁니다({len(t)}자). {MAX_TITLE}자 안의 이름으로 줄입니다")
+            # ponytail: 끝말로만 가른다. 「단지」처럼 ㄴ 받침 + 지로 끝나는 명사는 잘못 걸릴 수 있다
+            if t and re.search(r"(는지|은지|인지|한지|던지|을지|할지|될지|는가|인가|은가|한가|다|요|까|[?.])$", t):
+                rep.warn(f"{label}: 제목은 확인할 대상의 이름으로 씁니다. 「~인지」 「~습니다」 같은 문장으로 끝내지 않고 판단은 criterion 에 씁니다: {t}")
+            for key in ("title", "finding", "criterion"):
                 hits = find_paths(text_of(h.get(key)))
                 if hits:
                     rep.warn(f"{label}의 {key}에 파일 경로가 있습니다({', '.join(hits[:2])}). "
@@ -434,7 +435,7 @@ def all_texts(data: dict) -> list[tuple[str, str]]:
         out.append(("자동 검사 내용", text_of(c.get("detail"))))
     for h in data.get("human_checks") or []:
         # 질문이 있으면 정의의 item 글은 보이지 않으므로 질문 · 값 · 기준만 본다
-        out.append(("사람이 확인할 것", text_of(h.get("question") or h.get("item"))))
+        out.append(("사람이 확인할 것", text_of(h.get("title") or h.get("item"))))
         out.append(("사람이 확인할 것의 값", text_of(h.get("finding"))))
         out.append(("사람이 확인할 것의 기준", text_of(h.get("criterion"))))
     for r in data.get("risks") or []:
@@ -637,7 +638,7 @@ def check_views(data: dict) -> list[dict]:
     views = []
     for i, h in enumerate(data.get("human_checks") or []):
         status = h.get("status") if h.get("status") in CHECK_STATES else CHECK_STATES[0]
-        views.append({"status": status, "question": text_of(h.get("question") or h.get("item")),
+        views.append({"status": status, "title": text_of(h.get("title") or h.get("item")),
                       "finding": text_of(h.get("finding")), "criterion": text_of(h.get("criterion")),
                       "refs": ref_numbers(h, index, ("where",)), "order": i})
     return sorted(views, key=lambda v: (CHECK_STATES.index(v["status"]), v["order"]))
@@ -880,7 +881,7 @@ def render_html(data: dict) -> str:
         out.append(f'<p class="rec"><b>에이전트 의견</b>{esc(label)}. {inline(rec.get("reason"))}</p>')
     out.append("</section>")
 
-    # 사람이 확인할 것: 상태, 판단할 질문, 이번 실행의 값, 판단 기준과 할 일. 확인 필요가 먼저
+    # 사람이 확인할 것: 상태, 확인할 대상의 이름, 이번 실행의 값, 판단 기준과 할 일. 확인 필요가 먼저
     views_h = check_views(data)
     out.append(f'<section class="part" aria-labelledby="h-human"><h2 id="h-human">사람이 확인할 것'
                f'<span class="h2note">{check_summary(views_h)}</span></h2><ul class="checks">')
@@ -896,7 +897,7 @@ def render_html(data: dict) -> str:
         kv = f'<dl class="kv">{"".join(rows)}</dl>' if rows else ""
         cls = "need" if v["status"] == CHECK_STATES[0] else "ok"
         out.append(f'<li class="{cls}"><span class="state">{esc(v["status"])}</span>'
-                   f'<div><p class="q">{inline(v["question"])}{refs}</p>{kv}</div></li>')
+                   f'<div><p class="q">{inline(v["title"])}{refs}</p>{kv}</div></li>')
     out.append("</ul></section>")
 
     # 결과 수치
@@ -1024,7 +1025,7 @@ def render_md(data: dict) -> str:
     views_h = check_views(data)
     lines += ["", "## 사람이 확인할 것", "", check_summary(views_h), ""]
     for v in views_h:
-        lines.append(f"- **{v['status']}** · {v['question']}" + (f" ({refs_text(v['refs'])})" if v["refs"] else ""))
+        lines.append(f"- **{v['status']}** · {v['title']}" + (f" ({refs_text(v['refs'])})" if v["refs"] else ""))
         if v["finding"]:
             lines.append(f"  - 이번 실행: {v['finding']}")
         if v["criterion"]:

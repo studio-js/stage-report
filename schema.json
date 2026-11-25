@@ -110,15 +110,15 @@
     "human_checks": {
       "type": "array",
       "minItems": 1,
-      "description": "사람이 확인할 것. 항목마다 판단할 질문, 이번 실행의 값, 판단 기준과 할 일, 상태를 쓴다. --gate 의 같은 item 항목과 합쳐진다",
+      "description": "사람이 확인할 것. 항목마다 확인할 대상의 이름, 이번 실행의 값, 판단 기준과 할 일, 상태를 쓴다. --gate 의 같은 item 항목과 합쳐진다",
       "items": {
         "type": "object",
         "allOf": [
-          { "anyOf": [{ "required": ["question"] }, { "required": ["item"] }] },
+          { "anyOf": [{ "required": ["title"] }, { "required": ["item"] }] },
           { "anyOf": [{ "required": ["refs"] }, { "required": ["where"] }] }
         ],
         "properties": {
-          "question": { "type": "string", "maxLength": 40, "description": "예나 아니오로 답할 질문. 「~인지」 「~했는가」로 끝낸다. 「예」가 승인 쪽이 되게 쓴다" },
+          "title": { "type": "string", "maxLength": 20, "description": "확인할 대상의 이름. 20자 안의 명사구로 쓰고 「~인지」 「~습니다」 같은 문장으로 끝내지 않는다. 판단은 criterion 에 쓴다" },
           "finding": { "type": "string", "description": "이번 실행의 값과 사실(실행 기록에서 옮김). 기록에 없으면 「기록 없음」. 파일 경로는 쓰지 않는다" },
           "criterion": { "type": "string", "description": "어떤 경우에 승인하고 어떤 경우에 수정 요청이나 중단을 고르는지 한 줄" },
           "status": { "enum": ["확인 필요", "이상 없음"], "description": "확인 필요가 먼저 나오고 구역 머리에 상태별 개수가 나온다. 없으면 확인 필요로 본다" },

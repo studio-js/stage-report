@@ -151,10 +151,13 @@ def main() -> None:
     expect("확인 항목에 finding · criterion · status 가 없으면 경고",
            all(any(f"{k}(" in w for w in ws) for k in ("finding", "criterion", "status")), str(ws)[:300])
     warn2 = copy.deepcopy(base)
-    warn2["human_checks"][0]["question"] = "뜻 변화 표시를 원문과 함께 보고 받아들일 만한 정도인지 사람이 한 번 더 자세히 판단하는 일"
+    warn2["human_checks"][0]["title"] = "뜻 변화로 표시된 곳이 받아들일 만한 정도인지"
     ws = check(warn2).warnings
-    expect("질문이 40자를 넘거나 「~인지」 꼴이 아니면 경고", any("질문이 깁니다" in w for w in ws)
-           and any("예나 아니오" in w for w in ws), str(ws)[:300])
+    expect("제목이 20자를 넘거나 「~인지」 같은 문장으로 끝나면 경고", any("제목이 깁니다" in w for w in ws)
+           and any("문장으로 끝내지 않고" in w for w in ws), str(ws)[:300])
+    warn2["human_checks"][0]["title"] = "QA에서 찾은 결함"
+    ws = check(warn2).warnings
+    expect("「~함」으로 끝나는 이름(결함)은 문장 제목으로 보지 않음", not any("문장으로 끝내지 않고" in w for w in ws), str(ws)[:300])
     warn2 = copy.deepcopy(base)
     warn2["human_checks"][0]["finding"] += ". 자세한 것은 ab2/m6_class_v34.jsonl 참고"
     warn2["changes"].append("시연 영상(video/demo.mp4)과 SETUP.md 생성")
@@ -219,14 +222,14 @@ def main() -> None:
 
     # 5. 사람이 확인할 것
     first = next(h for h in gated["human_checks"] if h.get("basis"))
-    expect("정의의 확인 항목에 입력의 같은 항목(질문 · 값 · 기준 · 상태)이 합쳐짐",
-           len(gated["human_checks"]) == 5 and first.get("question") and first.get("where") and first["basis"] == "운영")
+    expect("정의의 확인 항목에 입력의 같은 항목(제목 · 값 · 기준 · 상태)이 합쳐짐",
+           len(gated["human_checks"]) == 5 and first.get("title") and first.get("where") and first["basis"] == "운영")
     human = section(html, "h-human")
     states = re.findall(r'<span class="state">([^<]+)</span>', human)
     expect("확인 필요가 먼저, 머리에 상태별 개수(확인 필요 2개 · 이상 없음 3개)",
            states == ["확인 필요", "확인 필요", "이상 없음", "이상 없음", "이상 없음"]
            and "확인 필요 2개 · 이상 없음 3개" in human, str(states))
-    expect("항목마다 질문 · 이번 실행 · 기준", human.count('<p class="q">') == 5
+    expect("항목마다 제목 · 이번 실행 · 기준", human.count('<p class="q">') == 5
            and human.count("<dt>이번 실행</dt>") == 5 and human.count("<dt>기준</dt>") == 5)
     expect("정의의 item 글과 원래 · 새로 · 이번 표시는 보이지 않음",
            "막힌 기능, 예산과 반복 상한" not in plain(human) and not re.search(r"원래|이번 실행에서 더한", plain(human)))
