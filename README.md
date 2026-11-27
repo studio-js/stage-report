@@ -1,6 +1,6 @@
 # stage-report
 
-에이전트가 워크플로의 한 단계를 마쳤을 때 사람이 읽고 다음 단계로 갈지 정할 단계 보고서를 만드는 Claude Code 스킬입니다. 입력(JSON)을 검사한 뒤 인쇄할 수 있는 HTML 한 파일로 만듭니다. [review-gates](https://github.com/studio-js/review-gates)의 정의 파일로 단계 표시줄을 그립니다. export 파일에서는 결정 선택지, 사람이 확인할 항목, 자동 검사 결과를 받아 씁니다.
+에이전트가 워크플로의 한 단계를 마쳤을 때 사람이 읽고 다음 단계로 갈지 정할 단계 보고서를 만드는 Claude Code 스킬입니다. 입력(JSON)을 검사한 뒤 인쇄할 수 있는 HTML 한 파일로 만듭니다. [review-gates](https://github.com/studio-js/review-gates)의 정의 파일로 단계 표시줄을 그립니다. export 파일에서는 결정 선택지, 사람이 확인할 항목, 자동 검사 결과를 받아 사용합니다.
 
 ## 예시
 
@@ -38,24 +38,24 @@
 git clone https://github.com/studio-js/stage-report.git ~/.claude/skills/stage-report
 ```
 
-## 쓰는 법
+## 사용 방법
 
-「중간 결과 보고서 만들어 줘」, 「단계 보고서」 같은 요청에 쓰입니다. review-gates로 진행하는 워크플로에서는 단계를 마치고 제출하기 전에 씁니다.
+「중간 결과 보고서 만들어 줘」, 「단계 보고서」 같은 요청에 사용합니다. review-gates로 진행하는 워크플로에서는 단계를 마치고 제출하기 전에 실행합니다.
 
 ```
 python3 ~/.claude/skills/review-gates/scripts/gate.py export select -o frag.json
 python3 ~/.claude/skills/stage-report/scripts/render_report.py input.json --gate frag.json \
   --workflow ~/.claude/skills/review-gates/workflows/ai-news.toml -o report.html --md report.md
-python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 54개(예시 3개 포함)
+python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 55개(예시 3개 포함)
 ```
 
-`--workflow` 를 빼면 단계 표시줄 없이 머리줄에 「게이트 2/4」만 나옵니다. review-gates 없이 쓰는 보고서는 `input.json` 하나로 만듭니다(`examples/tone-method-round3`).
+`--workflow` 를 생략하면 단계 표시줄 없이 머리줄에 「게이트 2/4」만 표시됩니다. review-gates 없이 만드는 보고서는 `input.json` 하나로 만듭니다(`examples/tone-method-round3`).
 
 ## 파일 구성
 
 | 경로 | 내용 |
 |---|---|
-| `SKILL.md` | 스킬 본문. 보고서 순서, 결과 수치 쓰는 법, 만드는 순서, 글쓰기, 화면 디자인 |
+| `SKILL.md` | 스킬 본문. 보고서 순서, 결과 수치 작성 방법, 만드는 순서, 글쓰기, 화면 디자인 |
 | `scripts/render_report.py` | 입력 검사와 HTML, Markdown 만들기 |
 | `scripts/selftest.py` | 자체 시험 |
 | `schema.json` | 입력 형식(JSON Schema) |
@@ -63,10 +63,10 @@ python3 ~/.claude/skills/stage-report/scripts/selftest.py    # 자체 시험 54�
 
 ## 요구 사항
 
-- Python 3.9 이상. 외부 패키지는 쓰지 않습니다. `--workflow` 로 정의 파일(TOML)을 읽으려면 Python 3.11 이상이 필요합니다.
-- 글꼴은 Pretendard, Apple SD Gothic Neo, Noto Sans KR 순서로 쓰고 HTML 파일에 포함하지 않습니다. 세 글꼴이 모두 없는 컴퓨터에서는 시스템 글꼴로 보입니다.
+- Python 3.9 이상. 외부 패키지는 사용하지 않습니다. `--workflow` 로 정의 파일(TOML)을 읽으려면 Python 3.11 이상이 필요합니다.
+- 글꼴은 Pretendard, Apple SD Gothic Neo, Noto Sans KR 순서로 사용하고 HTML 파일에 포함하지 않습니다. 세 글꼴이 모두 없는 컴퓨터에서는 시스템 글꼴로 보입니다.
 - 수치가 맞는지는 검사하지 않습니다. 근거 파일의 숫자는 입력(JSON)을 만드는 에이전트가 직접 옮깁니다. 검사는 기준값과 단위, 기준값의 종류가 있는지까지만 확인합니다.
 
 ## 만든 배경
 
-단계를 마친 에이전트가 남긴 결과 파일은 작업마다 형식이 달랐습니다. LMS 키트는 `REPORT.md`, AI 뉴스는 `report.json`, 문체 방식 비교는 `STATUS.md` 였습니다. 어떤 작업이든 사람이 정할 것과 확인할 것, 기준값과 비교한 수치를 한 보고서에서 보려고 보고서 형식과 검사기를 만들었습니다.
+단계를 마친 에이전트가 만든 결과 파일은 작업마다 형식이 달랐습니다. LMS 키트는 `REPORT.md`, AI 뉴스는 `report.json`, 문체 방식 비교는 `STATUS.md` 였습니다. 어떤 작업이든 사람이 정할 것과 확인할 것, 기준값과 비교한 수치를 한 보고서에서 보려고 보고서 형식과 검사기를 만들었습니다.
