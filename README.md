@@ -6,7 +6,7 @@
 
 | 예시 | 주요 수치 | 근거 파일 |
 |---|---|---|
-| LMS 개발 에이전트 키트 첫 실행의 실행 결과(`examples/lms-kit-first-run`) | 기능 23 / 23개 통과(QA(품질 검사) 추가 9개 포함), 배포본 수용 테스트 83 / 83건(첫 검사 82건), 347분, 추정 비용 47.7달러(실행 예산 150달러의 32%), 구현 반복 24 / 45회 | `runs/20261030-2130-data-bootcamp/state.json`, `REPORT.md`, `events.jsonl` |
+| LMS 개발 에이전트 키트 첫 실행의 실행 결과(`examples/lms-kit-first-run`) | 기능 23 / 23개 통과(QA(품질 검사) 추가 9개 포함), 배포한 사이트의 수용 테스트 83 / 83건(배포 직후 처음 실행했을 때는 82건), 347분, 추정 비용 47.7달러(실행 예산 150달러의 32%), 구현 반복 24 / 45회 | `runs/20261030-2130-data-bootcamp/state.json`, `REPORT.md`, `events.jsonl` |
 | AI 뉴스 0917호의 선별(`examples/ai-news-0917-select`) | 수집 99건(직전 호 161건), 검증 통과 82 / 87개, 선정 3건, 사용자 지시로 1번 꼭지 교체 | `output/0917/02_windowed.json`, `03_verified.json`, `04_selected/lineup.json` |
 | 교안 문체 검수 방식 비교의 3라운드(`examples/tone-method-round3`) | 채택 조건 9개 중 7개 통과, 남은 검사 위반 9건 → 1건, 문체 검수 에이전트의 표시 72곳 → 39곳, 글 1편 토큰 약 82만 → 약 71만 | `orchestration/tone_unify_20261014/STATUS.md`, `RESULT.md`, `design.md` |
 
