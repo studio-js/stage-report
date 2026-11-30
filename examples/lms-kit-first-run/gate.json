@@ -44,7 +44,7 @@
    "basis": "신규"
   },
   {
-   "item": "하네스를 중간에 다시 이어 실행한 횟수와 사람이 개입한 곳",
+   "item": "하네스를 멈췄다가 이어서 실행한 횟수와 하네스가 사람에게 요청한 일",
    "where": "runs/20261030-2130-data-bootcamp/state.json 의 runNote, escalations",
    "basis": "신규"
   },

@@ -18,6 +18,8 @@ RENDER = HERE / "render_report.py"
 EXAMPLES = HERE.parent / "examples"
 # review-gates 가 같은 폴더(~/.claude/skills, 저장소를 내려받은 폴더)에 있으면 그 정의 파일로 단계 표시줄을 그린다
 WORKFLOWS = HERE.parent.parent / "review-gates" / "workflows"
+# korean-ai-tone 이 같은 폴더에 있으면 예시 3개를 그 검사기로도 검사한다. 없으면 문체 검사를 끄고 만든다
+TONE_SCAN = HERE.parent.parent / "korean-ai-tone" / "scripts" / "tone_scan.py"
 sys.path.insert(0, str(HERE))
 import render_report as rr  # noqa: E402
 
@@ -69,7 +71,8 @@ def main() -> None:
 
     # 1. 예시 3개
     for ex in sorted(p for p in EXAMPLES.iterdir() if (p / "input.json").exists()):
-        args = [sys.executable, str(RENDER), str(ex / "input.json"), "-o", str(tmp / f"{ex.name}.html"), "--strict"]
+        args = [sys.executable, str(RENDER), str(ex / "input.json"), "-o", str(tmp / f"{ex.name}.html"), "--strict",
+                "--tone-scan", str(TONE_SCAN) if TONE_SCAN.is_file() else "off"]
         note = ""
         if (ex / "gate.json").exists():
             args += ["--gate", str(ex / "gate.json")]
@@ -267,7 +270,21 @@ def main() -> None:
     expect("줄바꿈: 영문 뒤 조사와 한글 뒤 여는 괄호는 앞말과 같은 줄",
            rr.keep_lines("Netlify 의 Git") == "Netlify\u00a0의 Git" and rr.keep_lines("표(구분)") == f"표{rr.WJ}(구분)")
 
-    # 7. Markdown 요약
+    # 7. 문체 검사(korean-ai-tone 의 검사기를 흉내 낸 스크립트로 확인한다)
+    fake = tmp / "fake_tone_scan.py"
+    fake.write_text('import json\nprint(json.dumps({"patterns": [{"id": "A2", "name": "「~를 통해」", "count": 4, '
+                    '"flagged": True, "fix": "조사로 바로 잇는다", "examples": [{"text": "시험을 통해 확인"}]}, '
+                    '{"id": "B1", "name": "「다양한」", "count": 1, "flagged": False}]}, ensure_ascii=False))\n',
+                    encoding="utf-8")
+    rep = rr.Report()
+    note = rr.lint_tone(base, rep, str(fake))
+    expect("문체 검사기에 걸린 패턴은 경고(기준 아래는 넘어감)", note == "문체 검사 1종 걸림" and len(rep.warnings) == 1
+           and "A2" in rep.warnings[0] and "4번" in rep.warnings[0], f"{note} {rep.warnings}")
+    rep = rr.Report()
+    note = rr.lint_tone(base, rep, str(tmp / "없는_검사기.py"))
+    expect("문체 검사기가 없으면 건너뛰고 경고를 내지 않음", "건너뜀" in note and not rep.warnings, f"{note} {rep.warnings}")
+
+    # 8. Markdown 요약
     md = rr.render_md(gated)
     heads = re.findall(r"^## (.+)$", md, flags=re.M)
     expect("Markdown 요약도 같은 순서", heads == ["결론", "사람이 정할 것", "사람이 확인할 것", "결과 수치", "바뀐 것",

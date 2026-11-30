@@ -3,12 +3,14 @@
 
 사용
   python3 render_report.py <입력.json> [-o 보고서.html] [--md 요약.md] [--gate export.json]
-                           [--workflow 정의.toml] [--strict] [--check]
+                           [--workflow 정의.toml] [--tone-scan 검사기.py] [--strict] [--check]
 
   -o          HTML 경로(기본: 입력 파일 이름의 .html)
   --md        Markdown 요약도 쓴다
   --gate      review-gates 의 `gate.py export` 파일. 결정 선택지, 사람이 확인할 것, 자동 검사 결과, 결정 명령을 합친다
   --workflow  review-gates 의 정의 파일(.toml). 머리에 단계 표시줄(그 워크플로의 게이트와 현재 게이트)을 그린다(Python 3.11 이상)
+  --tone-scan korean-ai-tone 스킬의 검사기(tone_scan.py) 경로. 생략하면 환경 변수 STAGE_REPORT_TONE_SCAN,
+              그다음에는 이 스킬 폴더 옆의 korean-ai-tone/scripts/tone_scan.py 를 쓴다. 검사기가 없으면 건너뛴다. off 를 주면 끈다
   --strict    경고가 하나라도 있으면 실패로 끝낸다
   --check     검사만 하고 파일은 쓰지 않는다
 
@@ -16,7 +18,7 @@
 → 사람이 확인할 것 → 결과 수치 → 바뀐 것 → 자동 검사 결과 → 위험과 남은 문제 → 다음 단계 → 근거 파일
 → 결정을 기록하는 명령. 입력 형식은 ../schema.json.
 종료 코드: 0 성공(경고는 보여 주기만), 1 입력 오류(또는 --strict 의 경고), 2 사용법 오류
-표준 라이브러리만 쓴다.
+표준 라이브러리만 쓴다. 문체 검사는 korean-ai-tone 스킬이 있을 때만 그 검사기를 실행한다.
 """
 from __future__ import annotations
 
@@ -24,8 +26,11 @@ import argparse
 import datetime as _dt
 import html
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -477,6 +482,34 @@ def lint_text(data: dict, rep: Report) -> None:
             rep.warn(f"설명 없는 약어 「{abbr}」. 처음 나오는 곳에 「풀어 쓴 말({abbr})」이나 「{abbr}(풀어 쓴 말)」로 씁니다")
 
 
+# 같은 폴더(~/.claude/skills, 저장소를 내려받은 폴더)에 있는 korean-ai-tone 스킬의 검사기
+TONE_SCAN = Path(__file__).resolve().parent.parent.parent / "korean-ai-tone" / "scripts" / "tone_scan.py"
+
+
+def lint_tone(data: dict, rep: Report, scanner: str | None = None) -> str:
+    """보고서의 글을 korean-ai-tone 의 검사기로 검사한다. 걸린 패턴은 경고로 올리고 한 일을 한 줄로 돌려준다.
+    검사기가 없으면 건너뛴다(이 스킬만 설치한 곳에서도 보고서는 만들어져야 한다)."""
+    if scanner == "off":
+        return "문체 검사 끔"
+    path = Path(scanner or os.environ.get("STAGE_REPORT_TONE_SCAN") or TONE_SCAN).expanduser()
+    if not path.is_file():
+        return "문체 검사 건너뜀(korean-ai-tone 없음)"
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "report.txt"
+        src.write_text("\n\n".join(t for _, t in all_texts(data)), encoding="utf-8")
+        try:
+            proc = subprocess.run([sys.executable, str(path), str(src), "--json"],
+                                  capture_output=True, text=True, timeout=60)
+            found = [p for p in json.loads(proc.stdout)["patterns"] if p.get("flagged")]
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+            rep.warn(f"문체 검사기를 실행하지 못했습니다({type(e).__name__}): {path.name}")
+            return "문체 검사 실패"
+    for p in found:
+        example = text_of(((p.get("examples") or [{}])[0]).get("text"))
+        rep.warn(f"문체 검사 {p.get('id')} {p.get('name')} {p.get('count')}번. {p.get('fix', '')}: {example[:40]}")
+    return f"문체 검사 {len(found)}종 걸림"
+
+
 def walk_strings(x, where: str = ""):
     if isinstance(x, str):
         yield where, x
@@ -672,10 +705,10 @@ def meta_parts(data: dict) -> list[str]:
     if not data.get("flow") and stage.get("index") and stage.get("total"):
         meta.append(f"{unit_word(data)} {stage['index']}/{stage['total']}")
     if data.get("date"):
-        meta.append(f"기록 {data['date']}")
+        meta.append(f"실행 {data['date']}")
     made = text_of(data.get("made")) or _dt.date.today().isoformat()
     if made != text_of(data.get("date")):
-        meta.append(f"작성 {made}")
+        meta.append(f"보고서 작성 {made}")
     if data.get("author"):
         meta.append(f"담당 {data['author']}")
     return meta
@@ -1076,6 +1109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--md")
     ap.add_argument("--gate")
     ap.add_argument("--workflow")
+    ap.add_argument("--tone-scan")
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
@@ -1108,6 +1142,7 @@ def main(argv: list[str] | None = None) -> int:
         if wf:
             data = apply_workflow(data, wf, rep)
     validate(data, rep)
+    tone = lint_tone(data, rep, a.tone_scan)
     for e in rep.errors:
         print(f"오류: {e}", file=sys.stderr)
     for w in rep.warnings:
@@ -1116,7 +1151,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"만들지 않았습니다(오류 {len(rep.errors)}, 경고 {len(rep.warnings)})", file=sys.stderr)
         return 1
     if a.check:
-        print(f"검사 통과(경고 {len(rep.warnings)})")
+        print(f"검사 통과(경고 {len(rep.warnings)}) · {tone}")
         return 0
     out = Path(a.output) if a.output else src.with_suffix(".html")
     out.write_text(render_html(data), encoding="utf-8")
@@ -1124,7 +1159,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.md:
         Path(a.md).write_text(render_md(data), encoding="utf-8")
         msg += f" · 요약: {a.md}"
-    print(msg + f" · 경고 {len(rep.warnings)}")
+    print(msg + f" · 경고 {len(rep.warnings)} · {tone}")
     return 0
 
 
